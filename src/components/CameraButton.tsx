@@ -16,7 +16,7 @@ export default function CameraButton({ onPhoto, onAddWithoutPhoto }: Props) {
         type="button"
         aria-label="Take a photo"
         onClick={() => inputRef.current?.click()}
-        className="pointer-events-auto flex h-[68px] w-[68px] items-center justify-center rounded-full bg-accent text-white shadow-float ring-4 ring-page transition-transform active:scale-90"
+        className="pointer-events-auto flex h-[68px] w-[68px] items-center justify-center rounded-full bg-accent text-accent-on shadow-float ring-4 ring-page transition-transform active:scale-90"
       >
         <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
           <path d="M4 8h3l2-3h6l2 3h3v11H4z" />
@@ -40,7 +40,7 @@ export default function CameraButton({ onPhoto, onAddWithoutPhoto }: Props) {
       <button
         type="button"
         onClick={onAddWithoutPhoto}
-        className="pointer-events-auto rounded-full bg-surface px-4 py-2 text-sm font-medium text-ink/70 shadow-card ring-1 ring-ink/10 transition-colors active:bg-ink/5"
+        className="pointer-events-auto rounded-pill bg-surface px-4 py-2 text-sm font-medium text-ink/70 shadow-card ring-1 ring-line transition-colors active:bg-ink/5"
       >
         Add without a photo
       </button>

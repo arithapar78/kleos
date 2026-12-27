@@ -4,7 +4,7 @@
 import type { ReactNode } from 'react'
 import type { Option } from '../lib/helperOptions'
 
-export const inputClass = 'min-h-11 w-full rounded-xl bg-surface px-3 text-base font-normal ring-1 ring-ink/15'
+export const inputClass = 'min-h-11 w-full rounded-xl bg-surface px-3 text-base font-normal ring-1 ring-line'
 
 export function Field({ label, hint, error, children }: { label: string; hint?: string; error?: string; children: ReactNode }) {
   return (
@@ -60,8 +60,8 @@ export function TextInput({
 }
 
 const chip = (selected: boolean) =>
-  `min-h-11 rounded-full px-4 text-sm font-medium ring-1 transition-colors ${
-    selected ? 'bg-accent text-white ring-accent' : 'bg-surface text-ink ring-ink/20 active:bg-ink/5'
+  `min-h-11 rounded-pill px-4 text-sm font-medium ring-1 transition-colors ${
+    selected ? 'bg-accent text-accent-on ring-accent' : 'bg-surface text-ink ring-line active:bg-ink/5'
   }`
 
 // Pick one. Tapping the chosen one again clears it, because every answer can be skipped.
@@ -163,7 +163,7 @@ export function PrimaryButton({ children, onClick, disabled, testId }: { childre
       onClick={onClick}
       disabled={disabled}
       data-testid={testId}
-      className="min-h-12 flex-1 rounded-2xl bg-accent px-4 font-semibold text-white transition-transform active:scale-[0.98] disabled:opacity-50"
+      className="min-h-12 flex-1 rounded-2xl bg-accent px-4 font-semibold text-accent-on transition-transform active:scale-[0.98] disabled:opacity-50"
     >
       {children}
     </button>
@@ -172,7 +172,7 @@ export function PrimaryButton({ children, onClick, disabled, testId }: { childre
 
 export function QuietButton({ children, onClick, testId }: { children: ReactNode; onClick: () => void; testId?: string }) {
   return (
-    <button type="button" onClick={onClick} data-testid={testId} className="min-h-12 rounded-2xl px-4 font-medium text-ink/70 ring-1 ring-ink/15 active:bg-ink/5">
+    <button type="button" onClick={onClick} data-testid={testId} className="min-h-12 rounded-2xl px-4 font-medium text-ink/70 ring-1 ring-line active:bg-ink/5">
       {children}
     </button>
   )

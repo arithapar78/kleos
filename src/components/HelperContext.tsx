@@ -44,7 +44,7 @@ export default function HelperContext({ onClose }: { onClose: () => void }) {
       </datalist>
       <p className="text-xs text-ink/60">We do not ask about first-generation status, family ties to a college, or citizenship, because nothing in the Helper uses them.</p>
       <div className="flex gap-2">
-        <button type="button" onClick={onClose} data-testid="helper-context-cancel" className="min-h-12 rounded-2xl px-4 font-medium text-ink/70 ring-1 ring-ink/15">Cancel</button>
+        <button type="button" onClick={onClose} data-testid="helper-context-cancel" className="min-h-12 rounded-2xl px-4 font-medium text-ink/70 ring-1 ring-line">Cancel</button>
         <PrimaryButton onClick={() => void save()} testId="helper-context-save">Save</PrimaryButton>
       </div>
     </section>

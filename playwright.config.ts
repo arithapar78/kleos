@@ -21,7 +21,7 @@ export default defineConfig({
       // The app as it actually ships: selling switched off.
       name: 'iphone',
       use: { ...phone, baseURL: 'http://localhost:4173' },
-      testIgnore: 'plan.spec.ts',
+      testIgnore: ['plan.spec.ts', 'buddy.spec.ts'],
     },
     {
       // The same app with ENABLE_PRO set, so Phase 6's upgrade flow keeps
@@ -30,6 +30,12 @@ export default defineConfig({
       name: 'iphone-pro',
       use: { ...phone, baseURL: 'http://localhost:4174' },
       testMatch: 'plan.spec.ts',
+    },
+    {
+      // Phase 21: the STEAM Buddy pilot switched on, with made-up people.
+      name: 'iphone-buddy',
+      use: { ...phone, baseURL: 'http://localhost:4175' },
+      testMatch: 'buddy.spec.ts',
     },
   ],
   webServer: [
@@ -45,6 +51,18 @@ export default defineConfig({
       url: 'http://localhost:4174',
       reuseExistingServer: false,
       env: { ENABLE_PRO: '1', FORCE_MOCK_AI: '1' },
+    },
+    {
+      command: 'npx vite build --outDir dist-buddy && npx vite preview --outDir dist-buddy --port 4175 --strictPort',
+      url: 'http://localhost:4175',
+      reuseExistingServer: false,
+      env: {
+        FORCE_MOCK_AI: '1',
+        BUDDY_PILOT_ENABLED: '1',
+        BUDDY_ADMIN_EMAILS: 'admin@example.com',
+        BUDDY_STUDENT_EMAILS: 'student@example.com,student2@example.com',
+        BUDDY_MENTORS: 'ana@example.com|Ana Smith|Robotics;Math,leo@example.com|Leo|Art',
+      },
     },
   ],
 })

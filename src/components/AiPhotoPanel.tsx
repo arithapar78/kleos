@@ -62,7 +62,7 @@ export default function AiPhotoPanel({ state, onRun, onOpenSettings }: Props) {
             type="button"
             onClick={onRun}
             disabled={atLimit}
-            className="min-h-11 w-full rounded-2xl bg-accent px-4 font-semibold text-white shadow-card transition-transform active:scale-[0.98] disabled:bg-ink/10 disabled:text-ink/40 disabled:shadow-none"
+            className="min-h-11 w-full rounded-2xl bg-accent px-4 font-semibold text-accent-on shadow-card transition-transform active:scale-[0.98] disabled:bg-ink/10 disabled:text-ink/40 disabled:shadow-none"
           >
             Let AI fill this in
           </button>

@@ -117,13 +117,13 @@ export default function MeView({ rows, categories, goal, onOpenSettings, onOpen,
 
       {/* The profile card. The picture made by "Save as image" is drawn from
           the same numbers in src/lib/profileCard.ts. */}
-      <section className="overflow-hidden rounded-[var(--radius-sheet)] bg-surface shadow-card ring-1 ring-ink/5" data-testid="profile-card">
-        <div className="bg-accent px-5 pb-12 pt-5 text-white">
-          <p className="text-xs font-semibold uppercase tracking-widest opacity-90">Trophy Case</p>
+      <section className="overflow-hidden rounded-[var(--radius-sheet)] bg-surface shadow-card ring-1 ring-line" data-testid="profile-card">
+        <div className="bg-panel px-5 pb-12 pt-5 text-panel-ink">
+          <p className="label-mono !text-gold">Trophy Case</p>
           <h2 className="mt-1 text-3xl font-extrabold tracking-tight">Who you are</h2>
         </div>
 
-        <dl className="-mt-8 mx-4 grid grid-cols-3 rounded-2xl bg-surface py-3 text-center shadow-card ring-1 ring-ink/5" data-testid="profile-totals">
+        <dl className="-mt-8 mx-4 grid grid-cols-3 rounded-2xl bg-surface py-3 text-center shadow-card ring-1 ring-line" data-testid="profile-totals">
           <div>
             <dt className="sr-only">Achievements</dt>
             <dd className="text-2xl font-extrabold">{totals.achievements}</dd>
@@ -222,7 +222,7 @@ export default function MeView({ rows, categories, goal, onOpenSettings, onOpen,
                 data-testid="write-summary"
                 disabled={busy}
                 onClick={() => void write()}
-                className={`${aiButton} bg-accent text-white shadow-card active:scale-[0.98]`}
+                className={`${aiButton} bg-accent text-accent-on shadow-card active:scale-[0.98]`}
               >
                 {busy ? 'Writing…' : saved ? 'Refresh' : 'Write my summary'}
               </button>
@@ -231,7 +231,7 @@ export default function MeView({ rows, categories, goal, onOpenSettings, onOpen,
               type="button"
               data-testid="save-image"
               onClick={() => void saveImage()}
-              className={`${aiButton} text-ink ring-1 ring-ink/15 active:bg-ink/5`}
+              className={`${aiButton} text-ink ring-1 ring-line active:bg-ink/5`}
             >
               Save as image
             </button>
@@ -259,16 +259,16 @@ export default function MeView({ rows, categories, goal, onOpenSettings, onOpen,
         <h2 className="font-semibold">Everything you've done</h2>
         {groups.map((group) => (
           <div key={group.category} className="mt-4" data-testid="me-group">
-            <h3 className="flex items-baseline justify-between text-xs font-semibold uppercase tracking-wide text-ink/50">
+            <h3 className="flex items-baseline justify-between label-mono text-ink/50">
               <span>{group.category}</span>
               <span>{group.items.length}</span>
             </h3>
-            <ul className="mt-2 overflow-hidden rounded-2xl bg-surface shadow-card ring-1 ring-ink/5">
+            <ul className="mt-2 overflow-hidden rounded-2xl bg-surface shadow-card ring-1 ring-line">
               {group.items.map((row) => {
                 const a = row.achievement
                 const detail = a.result || a.role
                 return (
-                  <li key={a.id} className="border-b border-ink/5 last:border-0">
+                  <li key={a.id} className="border-b border-line last:border-0">
                     <button type="button" onClick={() => onOpen(row)} className="flex w-full items-baseline gap-3 px-4 py-3 text-left active:bg-ink/5">
                       <span className="min-w-0 flex-1">
                         <span className="block truncate font-medium">{a.title}</span>

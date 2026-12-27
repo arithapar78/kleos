@@ -30,6 +30,15 @@ import {
   type HelperProfile,
 } from './helperTypes.js'
 import {
+  BUDDY_GRADES,
+  BUDDY_INTERESTS,
+  BUDDY_LIMITS,
+  MAX_BUDDY_ITEMS,
+  type BuddyAsk,
+  type BuddyItem,
+  type BuddyReview,
+} from './buddyTypes.js'
+import {
   FALLBACK_CATEGORY,
   MAX_CATEGORY_LENGTH,
   MAX_CUSTOM_CATEGORIES,
@@ -566,4 +575,80 @@ export function cleanActivityTags(raw: unknown, knownAchievementIds?: ReadonlySe
     kept.push({ achievementId: t.achievementId, tier: t.tier as ActivityTag['tier'], impact: t.impact as ActivityTag['impact'] })
   }
   return kept
+}
+
+// --- Phase 21: STEAM Buddy ---
+//
+// The same rules run on the phone, for a quick answer, and on the server,
+// which is the one that counts.
+
+const CONTACT_PATTERNS: RegExp[] = [
+  /[^\s@]+@[^\s@]+\.[a-z]{2,}/i, // an email address
+  /\b(?:at|\(at\)|\[at\])\s+[\w-]+\s*(?:dot|\(dot\)|\[dot\])\s*[a-z]{2,}/i, // "ana at gmail dot com"
+  /https?:|www\./i,
+  /\b[\w-]+\.(?:com|org|net|edu|io|co|gg|app|dev|ly|tv)\b/i,
+  /\b[\w-]+\.[a-z]{2,}\/\S/i, // any web address with a path
+  /(?:\+?\d{1,2}[\s.-]?)?\(?\d{3}\)?[\s.-]?\d{3}[\s.-]?\d{4}\b/, // a US phone number
+  /\b\d{3}[-.]\d{4}\b/,
+  /\+\d[\d\s.()-]{7,}/, // a phone number from anywhere else
+  /(?:^|[\s(,:])@[\w.]{2,}/, // @handle
+  /\b(?:insta(?:gram)?|snap(?:chat)?|discord|tik\s?tok|whatsapp|telegram)\s*(?:is|name|user(?:name)?|handle)?\s*[:=#]/i,
+]
+
+export function hasContactDetails(text: string): boolean {
+  return CONTACT_PATTERNS.some((p) => p.test(text))
+}
+
+const NO_CONTACT = "can't include an email, phone number, link or username. That keeps everyone safe."
+
+export type BuddyResult<T> = { ok: true; value: T } | { ok: false; error: string }
+
+function buddyText(raw: unknown, max: number): string | undefined {
+  if (raw === undefined || raw === null) return ''
+  if (typeof raw !== 'string') return undefined
+  const text = raw.trim()
+  return text.length <= max ? text : undefined
+}
+
+// Builds a fresh object from the named fields only, so anything extra a
+// phone sends (a photo, a school, an exact date) is dropped, not stored.
+export function validateBuddyAsk(raw: unknown): BuddyResult<BuddyAsk> {
+  const input = asRecord(raw)
+  const interest = BUDDY_INTERESTS.find((i) => i === input.interest)
+  if (!interest) return { ok: false, error: 'Pick one interest.' }
+  const grade = BUDDY_GRADES.find((g) => g === input.grade)
+  if (!grade) return { ok: false, error: 'Pick your grade.' }
+  const question = buddyText(input.question, BUDDY_LIMITS.question)
+  if (question === undefined) return { ok: false, error: `Keep your question under ${BUDDY_LIMITS.question} characters.` }
+  if (!question) return { ok: false, error: 'Write one question for your buddy.' }
+  if (hasContactDetails(question)) return { ok: false, error: `Your question ${NO_CONTACT}` }
+  if (!Array.isArray(input.items) || input.items.length === 0) return { ok: false, error: 'Pick at least one achievement.' }
+  if (input.items.length > MAX_BUDDY_ITEMS) return { ok: false, error: `Pick up to ${MAX_BUDDY_ITEMS} achievements.` }
+  const items: BuddyItem[] = []
+  for (const one of input.items as unknown[]) {
+    const item = asRecord(one)
+    const title = buddyText(item.title, BUDDY_LIMITS.title)
+    const category = buddyText(item.category, BUDDY_LIMITS.category)
+    const description = buddyText(item.description, BUDDY_LIMITS.description)
+    const year = typeof item.year === 'string' && /^\d{4}$/.test(item.year) ? item.year : undefined
+    if (!title) return { ok: false, error: 'Every achievement needs a title of 120 characters or fewer.' }
+    if (category === undefined || description === undefined || !year) return { ok: false, error: `"${title}" is too long or is missing its year.` }
+    if ([title, category, description].some(hasContactDetails)) return { ok: false, error: `"${title}" ${NO_CONTACT}` }
+    items.push({ title, category, year, description })
+  }
+  return { ok: true, value: { interest, grade, question, items } }
+}
+
+export function validateBuddyReview(raw: unknown): BuddyResult<BuddyReview> {
+  const input = asRecord(raw)
+  const boxes = { standsOut: 'What stands out', missing: 'What is missing', nextStep: 'One next step' } as const
+  const value: BuddyReview = { standsOut: '', missing: '', nextStep: '' }
+  for (const key of Object.keys(boxes) as (keyof typeof boxes)[]) {
+    const text = buddyText(input[key], BUDDY_LIMITS.review)
+    if (text === undefined) return { ok: false, error: `"${boxes[key]}" can be up to ${BUDDY_LIMITS.review} characters.` }
+    if (!text) return { ok: false, error: `Fill in "${boxes[key]}".` }
+    if (hasContactDetails(text)) return { ok: false, error: `"${boxes[key]}" ${NO_CONTACT}` }
+    value[key] = text
+  }
+  return { ok: true, value }
 }

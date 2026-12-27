@@ -45,14 +45,14 @@ export function profileExportFileName(now: Date = new Date()): string {
   return `trophy-case-profile-${now.toISOString().slice(0, 10)}.html`
 }
 
-// The amber and ink of the app (src/index.css), written out because this
+// The gold and navy of the app (src/index.css), written out because this
 // file is opened outside the app where Tailwind does not exist.
 const STYLE = `
-  :root { --accent:#f59e0b; --accent-ink:#b45309; --ink:#0f172a; --page:#f4f5f7; }
+  :root { --accent:#e8ad3f; --accent-ink:#7a5000; --ink:#0b1430; --page:#e8ebf3; }
   * { box-sizing: border-box; }
   body { margin:0; background:var(--page); color:var(--ink); font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,system-ui,sans-serif; line-height:1.45; }
   main { max-width:760px; margin:0 auto; padding:24px 18px 48px; }
-  header.persona { background:var(--accent); color:#fff; border-radius:24px; padding:24px; }
+  header.persona { background:#000618; color:#fdf6ea; border-radius:22px 4px 22px 4px; padding:24px; }
   header.persona p.kicker { margin:0; font-size:12px; letter-spacing:.12em; text-transform:uppercase; font-weight:700; opacity:.9; }
   header.persona h1 { margin:4px 0 0; font-size:32px; }
   header.persona p.goal { margin:8px 0 0; font-size:16px; }

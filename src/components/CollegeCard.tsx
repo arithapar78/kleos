@@ -10,7 +10,7 @@ const SOURCE_LABEL = { scorecard: 'College Scorecard (US Dept. of Education)', c
 export default function CollegeCard({ rated, source, saved, onToggleSave }: { rated: RatedCollege; source: FileSource; saved: boolean; onToggleSave: () => void }) {
   const { college: c, estimate: e } = rated
   return (
-    <li className="rounded-2xl bg-surface p-4 ring-1 ring-ink/15" data-testid="college-card">
+    <li className="rounded-2xl bg-surface p-4 ring-1 ring-line" data-testid="college-card">
       <div className="flex items-start justify-between gap-3">
         <div>
           <p className="font-semibold">{c.name}</p>
@@ -19,7 +19,7 @@ export default function CollegeCard({ rated, source, saved, onToggleSave }: { ra
           </p>
         </div>
         {e.kind === 'estimate' && e.tier && (
-          <span className="shrink-0 rounded-full bg-ink/[0.06] px-3 py-1 text-sm font-semibold" data-testid="college-tier">
+          <span className="shrink-0 rounded-pill bg-ink/[0.06] px-3 py-1 text-sm font-semibold" data-testid="college-tier">
             {TIER_LABEL[e.tier]}
           </span>
         )}
@@ -52,16 +52,16 @@ export default function CollegeCard({ rated, source, saved, onToggleSave }: { ra
       )}
 
       <div className="mt-3 flex flex-wrap items-center gap-2">
-        <button type="button" onClick={onToggleSave} data-testid="college-save" className="min-h-11 rounded-full px-4 text-sm font-semibold ring-1 ring-accent/40 text-accent-ink active:bg-accent/10">
+        <button type="button" onClick={onToggleSave} data-testid="college-save" className="min-h-11 rounded-pill px-4 text-sm font-semibold ring-1 ring-accent/40 text-accent-ink active:bg-accent/10">
           {saved ? 'Remove from my list' : 'Add to my list'}
         </button>
         {c.url && (
-          <a href={c.url} target="_blank" rel="noreferrer" className="inline-flex min-h-11 items-center rounded-full px-3 text-sm text-accent-ink underline">
+          <a href={c.url} target="_blank" rel="noreferrer" className="inline-flex min-h-11 items-center rounded-pill px-3 text-sm text-accent-ink underline">
             Their website
           </a>
         )}
         {c.netPriceCalculatorUrl && (
-          <a href={c.netPriceCalculatorUrl} target="_blank" rel="noreferrer" className="inline-flex min-h-11 items-center rounded-full px-3 text-sm text-accent-ink underline">
+          <a href={c.netPriceCalculatorUrl} target="_blank" rel="noreferrer" className="inline-flex min-h-11 items-center rounded-pill px-3 text-sm text-accent-ink underline">
             Price calculator
           </a>
         )}

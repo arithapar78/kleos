@@ -89,7 +89,7 @@ export default function HelperTranscript({ onOpenSettings }: { onOpenSettings: (
         </p>
         <ul className="flex flex-col gap-3">
           {rows.map((r, i) => (
-            <li key={i} className="flex flex-col gap-2 rounded-xl bg-surface p-3 ring-1 ring-ink/15" data-testid="helper-transcript-row">
+            <li key={i} className="flex flex-col gap-2 rounded-xl bg-surface p-3 ring-1 ring-line" data-testid="helper-transcript-row">
               <label className="flex min-h-11 items-center gap-3 text-sm font-medium">
                 <input type="checkbox" checked={r.ticked} onChange={(e) => change(i, { ticked: e.target.checked })} className="h-6 w-6" aria-label={`Include ${r.name}`} />
                 <input value={r.name} onChange={(e) => change(i, { name: e.target.value })} className={inputClass} aria-label="Course name" />
@@ -148,7 +148,7 @@ export default function HelperTranscript({ onOpenSettings }: { onOpenSettings: (
         </>
       ) : (
         <>
-          <button type="button" onClick={start} disabled={busy} data-testid="helper-transcript-start" className="min-h-11 rounded-2xl bg-accent px-4 font-semibold text-white disabled:opacity-50">
+          <button type="button" onClick={start} disabled={busy} data-testid="helper-transcript-start" className="min-h-11 rounded-2xl bg-accent px-4 font-semibold text-accent-on disabled:opacity-50">
             {busy ? 'Reading…' : 'Read my transcript with AI'}
           </button>
           <p className="text-xs text-ink/60">A photo or a PDF. It never runs unless you tap this.</p>

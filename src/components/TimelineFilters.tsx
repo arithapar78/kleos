@@ -27,7 +27,7 @@ export default function TimelineFilters({ search, category, categoriesInUse, onS
           aria-label="Search achievements"
           value={search}
           onChange={(e) => onSearch(e.target.value)}
-          className="w-full rounded-2xl bg-surface py-3 pl-11 pr-4 shadow-card ring-1 ring-ink/5 placeholder:text-ink/40"
+          className="w-full rounded-2xl bg-surface py-3 pl-11 pr-4 shadow-card ring-1 ring-line placeholder:text-ink/40"
         />
       </div>
       {/* Scrolls sideways so the chips never wrap and push the list down. */}
@@ -38,10 +38,10 @@ export default function TimelineFilters({ search, category, categoriesInUse, onS
             type="button"
             aria-pressed={category === option}
             onClick={() => onCategory(option)}
-            className={`shrink-0 rounded-full px-4 py-2 text-sm font-medium transition-colors ${
+            className={`shrink-0 rounded-pill px-4 py-2 text-sm font-medium transition-colors ${
               category === option
-                ? 'bg-accent text-white shadow-card'
-                : 'bg-surface text-ink/70 ring-1 ring-ink/10 active:bg-ink/5'
+                ? 'bg-accent text-accent-on shadow-card'
+                : 'bg-surface text-ink/70 ring-1 ring-line active:bg-ink/5'
             }`}
           >
             {option}

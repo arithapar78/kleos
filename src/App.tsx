@@ -30,7 +30,7 @@ const STARTER = new Set<string>(STARTER_CATEGORIES)
 // "Achievements" is a long word and "Me" a short one, so the four tabs do not
 // get equal widths: this keeps every label whole on a phone-width screen.
 const TAB_WIDTH: Record<NudgeView, string> = {
-  timeline: 'flex-[1.3]',
+  timeline: 'flex-[1.5]',
   scout: 'flex-[0.85]',
   me: 'flex-[0.65]',
   helper: 'flex-[1.2]',
@@ -217,17 +217,11 @@ export default function App() {
 
   return (
     <div className="mx-auto min-h-full max-w-lg px-4 pt-4">
-      <header className="sticky top-0 z-20 -mx-4 mb-4 flex items-center justify-between bg-page/85 px-4 py-3 backdrop-blur-md">
+      <header className="sticky top-0 z-20 -mx-4 mb-4 flex items-center justify-between border-b border-line bg-page px-4 py-2.5">
         <div className="flex items-center gap-2.5">
-          <span aria-hidden="true" className="flex h-9 w-9 items-center justify-center rounded-xl bg-accent text-white shadow-card">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-              <path d="M7 4h10v5a5 5 0 0 1-10 0z" />
-              <path d="M7 5H4v2a3 3 0 0 0 3 3M17 5h3v2a3 3 0 0 1-3 3" />
-              <path d="M12 14v4M9 21h6" />
-            </svg>
-          </span>
+          <img src="/logo-mark.png" alt="" width="36" height="36" className="h-9 w-9 rounded-xl" />
           <div>
-            <h1 className="text-2xl font-bold tracking-tight">Trophy Case</h1>
+            <h1 className="text-xl leading-tight"><span className="text-accent-ink">Trophy</span> Case</h1>
             {caseLabel && (
               <button
                 type="button"
@@ -246,7 +240,7 @@ export default function App() {
           type="button"
           onClick={() => setSettingsOpen(true)}
           aria-label="Settings"
-          className="flex h-11 w-11 items-center justify-center rounded-full bg-surface text-ink/70 shadow-card ring-1 ring-ink/10 transition-colors active:bg-ink/5"
+          className="flex h-11 w-11 items-center justify-center rounded-pill bg-surface text-ink/70 shadow-card ring-1 ring-line transition-colors active:bg-ink/5"
         >
           <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
             <circle cx="12" cy="12" r="3" />
@@ -258,7 +252,7 @@ export default function App() {
 
       {showPhotoPrompt && <PhotoPromptCard onAdded={() => answerPhotoPrompt(true)} onLater={() => answerPhotoPrompt(false)} />}
 
-      <div className="mb-4 flex rounded-2xl bg-ink/5 p-1" role="tablist" aria-label="View">
+      <div className="mb-4 flex rounded-2xl bg-surface-2 p-1" role="tablist" aria-label="View">
         {(['timeline', 'scout', 'me', 'helper'] as const).map((v) => (
           <button
             key={v}
@@ -266,13 +260,13 @@ export default function App() {
             role="tab"
             aria-selected={view === v}
             onClick={() => setView(v)}
-            className={`${TAB_WIDTH[v]} flex min-h-10 min-w-0 items-center justify-center gap-1 rounded-xl px-0.5 text-[13px] font-semibold transition-colors ${
-              view === v ? 'bg-surface text-ink shadow-card' : 'text-ink/55'
+            className={`${TAB_WIDTH[v]} flex min-h-10 min-w-0 items-center justify-center gap-1 rounded-xl px-0.5 text-[12px] font-bold transition-colors ${
+              view === v ? 'bg-accent text-accent-on' : 'text-ink/70'
             }`}
           >
             {v === 'timeline' ? 'Achievements' : v === 'scout' ? 'Scout' : v === 'me' ? 'Me' : 'Helper'}
             {v === 'helper' && (
-              <span className="rounded-full bg-accent/15 px-1 text-[9px] font-bold uppercase leading-4 text-accent-ink">Beta</span>
+              <span className={`rounded-[4px] px-1 text-[9px] font-bold uppercase leading-4 ${view === v ? 'bg-accent-on/15 text-accent-on' : 'bg-accent/15 text-accent-ink'}`}>Beta</span>
             )}
           </button>
         ))}
@@ -315,13 +309,7 @@ export default function App() {
         )}
         {view === 'timeline' && rows && rows.length === 0 && total === 0 && (
           <div className="mt-12 flex flex-col items-center px-6 text-center">
-            <span aria-hidden="true" className="mb-4 flex h-16 w-16 items-center justify-center rounded-2xl bg-accent/10 text-accent-ink">
-              <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
-                <path d="M7 4h10v5a5 5 0 0 1-10 0z" />
-                <path d="M7 5H4v2a3 3 0 0 0 3 3M17 5h3v2a3 3 0 0 1-3 3" />
-                <path d="M12 14v4M9 21h6" />
-              </svg>
-            </span>
+            <img src="/logo-mark.png" alt="" width="80" height="80" className="mb-4 h-20 w-20 rounded-2xl" />
             <p className="text-lg font-semibold">Nothing here yet</p>
             <p className="mt-1 text-sm text-ink/60">
               Tap the camera to save your first win, or add one without a photo.

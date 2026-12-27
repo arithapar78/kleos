@@ -6,6 +6,7 @@
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import { sendJson } from '../server/http.js'
 import { helperPaywallEnabled, mockBillingAllowed, proEnabled } from '../server/billing.js'
+import { buddyEnabled } from '../server/buddy.js'
 import { accountsReady, isProduction } from '../server/storeInstance.js'
 import { PRO_PRICE_TEXT, stripeConfigured } from '../server/stripe.js'
 
@@ -19,6 +20,7 @@ export default async function handler(_req: IncomingMessage, res: ServerResponse
     devLogin: devLoginAllowed(),
     accountsReady: accountsReady(),
     helperPaywall: { enabled: helperPaywallEnabled() },
+    buddy: { enabled: buddyEnabled() },
     billing: {
       available: proEnabled() && (stripeConfigured() || mockBillingAllowed()),
       mock: mockBillingAllowed(),

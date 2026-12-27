@@ -8,8 +8,8 @@
     <!-- The colour iOS and Android paint behind the status bar. Matches the
          app's page background in each mode, so the top of the screen does
          not look like a different app. -->
-    <meta name="theme-color" content="#f4f5f7" media="(prefers-color-scheme: light)" />
-    <meta name="theme-color" content="#0a0f1c" media="(prefers-color-scheme: dark)" />
+    <meta name="theme-color" content="#e8ebf3" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#050b1f" media="(prefers-color-scheme: dark)" />
     <!-- Light or dark from Settings, applied before the first paint so the
          screen never flashes the wrong colour. Same logic as src/lib/theme.ts. -->
     <script>
@@ -17,7 +17,7 @@
         var t = localStorage.getItem('trophy-case.theme')
         if (t === 'light' || t === 'dark') {
           document.documentElement.setAttribute('data-theme', t)
-          var c = t === 'dark' ? '#0a0f1c' : '#f4f5f7'
+          var c = t === 'dark' ? '#050b1f' : '#e8ebf3'
           document.querySelectorAll('meta[name="theme-color"]').forEach(function (m) { m.content = c })
         }
       } catch (e) {}
@@ -27,7 +27,7 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="default" />
     <meta name="apple-mobile-web-app-title" content="Trophy Case" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
-    <link rel="icon" type="image/svg+xml" href="/icon.svg" />
+    <link rel="icon" type="image/png" href="/favicon.png" />
     <title>Trophy Case</title>
   </head>
   <body>

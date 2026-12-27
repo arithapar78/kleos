@@ -2,8 +2,8 @@ import { expect, test } from '@playwright/test'
 import { openFreshApp } from './helpers/app'
 
 const pageColour = (page: import('@playwright/test').Page) => page.evaluate(() => getComputedStyle(document.body).backgroundColor)
-const DARK = 'rgb(10, 15, 28)'
-const LIGHT = 'rgb(244, 245, 247)'
+const DARK = 'rgb(5, 11, 31)'
+const LIGHT = 'rgb(232, 235, 243)'
 
 test('T16a.2 the toggle next to Settings switches light and dark at once, and it sticks', async ({ page }) => {
   await page.emulateMedia({ colorScheme: 'light' })
@@ -19,7 +19,7 @@ test('T16a.2 the toggle next to Settings switches light and dark at once, and it
 
   await page.reload()
   expect(await pageColour(page)).toBe(DARK)
-  expect(await page.locator('meta[name="theme-color"]').first().getAttribute('content')).toBe('#0a0f1c')
+  expect(await page.locator('meta[name="theme-color"]').first().getAttribute('content')).toBe('#050b1f')
 
   // The choice wins over the phone's own setting.
   await page.emulateMedia({ colorScheme: 'dark' })

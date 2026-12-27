@@ -70,7 +70,7 @@ export default function ResumeDetailsForm({ onSaved, open, onOpenChange }: Props
 
   return (
     <details
-      className="mt-5 rounded-2xl ring-1 ring-ink/10"
+      className="mt-5 rounded-2xl ring-1 ring-line"
       data-testid="resume-details"
       open={open}
       onToggle={(e) => onOpenChange?.(e.currentTarget.open)}
@@ -98,7 +98,7 @@ export default function ResumeDetailsForm({ onSaved, open, onOpenChange }: Props
                 value={values[f.key]}
                 data-testid={`resume-${f.key}`}
                 onChange={(e) => setValues({ ...values, [f.key]: e.target.value })}
-                className="min-h-11 rounded-xl bg-surface px-3 text-base font-normal ring-1 ring-ink/15"
+                className="min-h-11 rounded-xl bg-surface px-3 text-base font-normal ring-1 ring-line"
                 aria-invalid={errors[f.key] ? true : undefined}
               />
               {f.key === 'email' && !hadSaved && values.email && !errors.email && (
@@ -114,7 +114,7 @@ export default function ResumeDetailsForm({ onSaved, open, onOpenChange }: Props
             </label>
           )
         })}
-        <button type="submit" data-testid="resume-save" className="min-h-11 rounded-2xl bg-accent px-4 text-sm font-semibold text-white shadow-card active:scale-[0.98]">
+        <button type="submit" data-testid="resume-save" className="min-h-11 rounded-2xl bg-accent px-4 text-sm font-semibold text-accent-on shadow-card active:scale-[0.98]">
           Save details
         </button>
         {note && (

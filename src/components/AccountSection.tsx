@@ -114,25 +114,25 @@ export default function AccountSection() {
     }
   }
 
-  const button = 'min-h-12 w-full rounded-2xl px-4 py-3 text-left ring-1 ring-ink/10 transition-colors active:bg-ink/5 disabled:opacity-40'
+  const button = 'min-h-12 w-full rounded-2xl px-4 py-3 text-left ring-1 ring-line transition-colors active:bg-ink/5 disabled:opacity-40'
 
   return (
     <section className="mt-4" data-testid="account-section">
-      <h3 className="text-xs font-semibold uppercase tracking-wide text-ink/45">Account</h3>
+      <h3 className="label-mono">Account</h3>
 
       {user === undefined && <p className="mt-1 text-sm opacity-70">Checking…</p>}
 
       {user === null && (
         <>
           <p className="mt-1 text-sm">
-            Sign in to use the AI features. Saving, editing, backup and export all work without one. Your achievements are never
-            sent to the server. <PrivacyLink />
+            Sign in to use the AI features. Saving, editing, backup and export all work without one. Your achievements
+            are never stored on the server unless you choose to share some with a STEAM Buddy. <PrivacyLink />
           </p>
 
           {ageCheck === undefined && <AgeCheck onAnswered={setAgeCheck} />}
 
           {ageCheck === 'under13' && (
-            <p className="mt-3 rounded-2xl bg-ink/[0.04] p-4 text-sm ring-1 ring-ink/10" data-testid="age-too-young">
+            <p className="mt-3 rounded-2xl bg-ink/[0.04] p-4 text-sm ring-1 ring-line" data-testid="age-too-young">
               Accounts are for people 13 and older, so the AI features aren't available here. Everything else works: saving,
               editing, your timeline, backup and export.
             </p>
@@ -141,7 +141,7 @@ export default function AccountSection() {
           {ageCheck === 'passed' && config?.googleClientId && <div ref={googleSlot} className="mt-3" data-testid="google-button" />}
 
           {ageCheck === 'passed' && config?.devLogin && (
-            <div className="mt-3 rounded-2xl bg-ink/[0.03] p-4 ring-1 ring-ink/10">
+            <div className="mt-3 rounded-2xl bg-ink/[0.03] p-4 ring-1 ring-line">
               <p className="text-sm font-medium">Test-mode sign-in</p>
               <p className="text-sm opacity-70">For development only. Any email works, and this is off on the live site.</p>
               <input
@@ -151,14 +151,14 @@ export default function AccountSection() {
                 type="email"
                 placeholder="you@example.com"
                 onChange={(e) => setEmail(e.target.value)}
-                className="mt-2 w-full rounded-2xl bg-surface px-4 py-3 ring-1 ring-ink/10"
+                className="mt-2 w-full rounded-2xl bg-surface px-4 py-3 ring-1 ring-line"
               />
               <button
                 type="button"
                 data-testid="dev-signin"
                 disabled={busy || !email.includes('@')}
                 onClick={() => void run(() => signInTestMode(email))}
-                className="mt-2 min-h-11 w-full rounded-2xl bg-accent text-sm font-semibold text-white shadow-card transition-transform active:scale-[0.98] disabled:bg-ink/10 disabled:text-ink/40 disabled:shadow-none"
+                className="mt-2 min-h-11 w-full rounded-2xl bg-accent text-sm font-semibold text-accent-on shadow-card transition-transform active:scale-[0.98] disabled:bg-ink/10 disabled:text-ink/40 disabled:shadow-none"
               >
                 Sign in for testing
               </button>
@@ -218,7 +218,7 @@ export default function AccountSection() {
                 <div className="mt-3 flex gap-3">
                   <button
                     type="button"
-                    className="min-h-12 flex-1 rounded-2xl font-medium ring-1 ring-ink/15 transition-colors active:bg-ink/5"
+                    className="min-h-12 flex-1 rounded-2xl font-medium ring-1 ring-line transition-colors active:bg-ink/5"
                     onClick={() => setConfirmingDelete(false)}
                   >
                     Keep my account

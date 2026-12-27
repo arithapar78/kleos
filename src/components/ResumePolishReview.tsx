@@ -31,7 +31,7 @@ export default function ResumePolishReview({ draft, achievements, onChange, onCo
   const polishedIds = new Set(draft.entries.flatMap((d) => d.entry.sourceIds))
   const notPolished = achievements.filter((a) => !polishedIds.has(a.id))
   const keeping = draft.entries.filter((d) => d.use).length + (draft.useSummary ? 1 : 0)
-  const small = 'min-h-11 rounded-2xl px-4 text-sm font-semibold ring-1 ring-ink/15 active:bg-ink/5'
+  const small = 'min-h-11 rounded-2xl px-4 text-sm font-semibold ring-1 ring-line active:bg-ink/5'
 
   function setUse(index: number, use: boolean) {
     onChange({ ...draft, entries: draft.entries.map((d, i) => (i === index ? { ...d, use } : d)) })
@@ -55,8 +55,8 @@ export default function ResumePolishReview({ draft, achievements, onChange, onCo
         )}
 
         {draft.summary && (
-          <div className="mb-3 rounded-2xl bg-surface p-4 shadow-card ring-1 ring-ink/5" data-testid="polish-summary">
-            <p className="text-xs font-semibold uppercase tracking-wide text-ink/50">Résumé summary (new)</p>
+          <div className="mb-3 rounded-2xl bg-surface p-4 shadow-card ring-1 ring-line" data-testid="polish-summary">
+            <p className="label-mono text-ink/50">Résumé summary (new)</p>
             <p className={`mt-1 text-sm ${draft.useSummary ? '' : 'text-ink/40 line-through'}`} data-testid="polish-summary-after">
               {draft.summary}
             </p>
@@ -71,15 +71,15 @@ export default function ResumePolishReview({ draft, achievements, onChange, onCo
             const sources = d.entry.sourceIds.map((id) => byId.get(id)).filter((a): a is Achievement => a !== undefined)
             const before = sources.length ? mergeGroup(sources) : undefined
             return (
-              <li key={d.entry.sourceIds.join('+')} className="rounded-2xl bg-surface p-4 shadow-card ring-1 ring-ink/5" data-testid="polish-entry">
-                <p className="text-xs font-semibold uppercase tracking-wide text-ink/50">
+              <li key={d.entry.sourceIds.join('+')} className="rounded-2xl bg-surface p-4 shadow-card ring-1 ring-line" data-testid="polish-entry">
+                <p className="label-mono text-ink/50">
                   Before{sources.length > 1 ? ` (${sources.length} entries merged into one)` : ''}
                 </p>
                 <p className="mt-0.5 text-sm text-ink/70" data-testid="polish-before">
                   <strong>{before?.title}</strong>
                   {before?.note ? ` — ${before.note}` : ''}
                 </p>
-                <p className="mt-2 text-xs font-semibold uppercase tracking-wide text-ink/50">{d.use ? 'After' : 'Using the original instead'}</p>
+                <p className="mt-2 label-mono text-ink/50">{d.use ? 'After' : 'Using the original instead'}</p>
                 <p className={`mt-0.5 text-sm ${d.use ? '' : 'text-ink/40 line-through'}`} data-testid="polish-after">
                   <strong>{d.entry.title}</strong>
                   {d.entry.note ? ` — ${d.entry.note}` : ''}
@@ -98,8 +98,8 @@ export default function ResumePolishReview({ draft, achievements, onChange, onCo
             <p className="mt-0.5 text-xs text-ink/60">The AI had nothing safe to change here, so your résumé uses these exactly as they are. Tap Edit to tidy one yourself.</p>
             <ul className="mt-2 flex flex-col gap-3">
               {notPolished.map((a) => (
-                <li key={a.id} className="rounded-2xl bg-ink/5 p-4 ring-1 ring-ink/10" data-testid="polish-kept">
-                  <p className="text-xs font-semibold uppercase tracking-wide text-ink/50">Not polished</p>
+                <li key={a.id} className="rounded-2xl bg-ink/5 p-4 ring-1 ring-line" data-testid="polish-kept">
+                  <p className="label-mono text-ink/50">Not polished</p>
                   <p className="mt-0.5 text-sm" data-testid="polish-kept-text">
                     <strong>{a.title}</strong>
                     {a.note ? ` — ${a.note}` : ''}

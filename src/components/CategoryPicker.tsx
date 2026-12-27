@@ -34,7 +34,7 @@ export default function CategoryPicker({ categories, value, onChange, onCategory
     }
   }
 
-  const chip = 'rounded-full px-4 py-2 text-sm font-medium transition-colors'
+  const chip = 'rounded-pill px-4 py-2 text-sm font-medium transition-colors'
 
   return (
     <div>
@@ -46,7 +46,7 @@ export default function CategoryPicker({ categories, value, onChange, onCategory
             aria-pressed={value === c}
             onClick={() => onChange(c)}
             className={`${chip} ${
-              value === c ? 'bg-accent text-white shadow-card' : 'bg-ink/[0.04] text-ink/70 ring-1 ring-ink/10 active:bg-ink/10'
+              value === c ? 'bg-accent text-accent-on shadow-card' : 'bg-ink/[0.04] text-ink/70 ring-1 ring-line active:bg-ink/10'
             }`}
           >
             {c}
@@ -80,14 +80,14 @@ export default function CategoryPicker({ categories, value, onChange, onCategory
                 void save()
               }
             }}
-            className="min-w-0 flex-1 rounded-2xl bg-ink/[0.04] px-4 py-3 ring-1 ring-ink/10"
+            className="min-w-0 flex-1 rounded-2xl bg-ink/[0.04] px-4 py-3 ring-1 ring-line"
           />
           <button
             type="button"
             data-testid="new-category-save"
             disabled={busy || !name.trim()}
             onClick={() => void save()}
-            className="min-h-12 rounded-2xl bg-accent px-4 font-semibold text-white disabled:bg-ink/10 disabled:text-ink/40"
+            className="min-h-12 rounded-2xl bg-accent px-4 font-semibold text-accent-on disabled:bg-ink/10 disabled:text-ink/40"
           >
             Add
           </button>
@@ -99,7 +99,7 @@ export default function CategoryPicker({ categories, value, onChange, onCategory
               setName('')
               setError(undefined)
             }}
-            className="min-h-12 rounded-2xl px-3 text-sm text-ink/60 ring-1 ring-ink/10"
+            className="min-h-12 rounded-2xl px-3 text-sm text-ink/60 ring-1 ring-line"
           >
             Cancel
           </button>

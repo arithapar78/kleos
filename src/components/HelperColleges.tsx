@@ -24,7 +24,7 @@ const FIT_TEXT: Record<OfferFit, string> = {
 
 function UkCard({ record, fit }: { record: UkRecord; fit: OfferFit | undefined }) {
   return (
-    <li className="rounded-2xl bg-surface p-4 ring-1 ring-ink/15" data-testid="uk-card">
+    <li className="rounded-2xl bg-surface p-4 ring-1 ring-line" data-testid="uk-card">
       <p className="font-semibold">{record.name}</p>
       <p className="text-sm text-ink/60">{record.country}</p>
       {record.policyOnly ? (
@@ -119,12 +119,12 @@ export default function HelperColleges({ onClose }: { onClose: () => void }) {
     <div className="flex flex-col gap-4" data-testid="helper-colleges">
       {back}
       <h3 className="text-base font-semibold">My college list</h3>
-      <p className="rounded-2xl bg-ink/[0.03] p-3 text-sm ring-1 ring-ink/10" data-testid="estimate-note">
+      <p className="rounded-2xl bg-ink/[0.03] p-3 text-sm ring-1 ring-line" data-testid="estimate-note">
         This is an estimate, not a prediction. It uses each school's published numbers and a simple formula we wrote. Real decisions depend on much more.
       </p>
 
       {stale && (
-        <p className="rounded-2xl bg-ink/[0.03] p-3 text-sm ring-1 ring-ink/10" data-testid="stale-banner">
+        <p className="rounded-2xl bg-ink/[0.03] p-3 text-sm ring-1 ring-line" data-testid="stale-banner">
           The school numbers here are more than two years old. Check each school's own site before you rely on them.
         </p>
       )}
@@ -163,7 +163,7 @@ export default function HelperColleges({ onClose }: { onClose: () => void }) {
               <p className="mt-1 text-xs text-ink/60">Uses the AI (Anthropic). It sends your scores, GPA, course and activity counts, and the schools above. It does not send your name, school, email or achievements.</p>
               {explainNote && <p className="mt-2 text-sm" data-testid="explain-note">{explainNote}</p>}
               {explain && (
-                <div className="mt-3 rounded-2xl bg-surface p-4 ring-1 ring-ink/15" data-testid="explain-result">
+                <div className="mt-3 rounded-2xl bg-surface p-4 ring-1 ring-line" data-testid="explain-result">
                   <p className="text-sm font-semibold">An estimate, not a prediction</p>
                   {explain.overview && <p className="mt-1 text-sm">{explain.overview}</p>}
                   <ul className="mt-2 flex flex-col gap-2 text-sm">
@@ -199,7 +199,7 @@ export default function HelperColleges({ onClose }: { onClose: () => void }) {
           <p className="text-sm text-ink/70">We don't have numbers for these, only the school's own admissions page.</p>
           <ul className="mt-2 flex flex-col gap-2">
             {world.map((w) => (
-              <li key={w.id} className="rounded-2xl bg-surface p-3 ring-1 ring-ink/15" data-testid="world-card">
+              <li key={w.id} className="rounded-2xl bg-surface p-3 ring-1 ring-line" data-testid="world-card">
                 <p className="font-medium">{w.name} <span className="text-sm font-normal text-ink/60">({w.country})</span></p>
                 <a href={w.admissionsUrl} target="_blank" rel="noreferrer" className="inline-flex min-h-11 items-center text-sm text-accent-ink underline">Admissions page</a>
               </li>
@@ -218,16 +218,16 @@ export default function HelperColleges({ onClose }: { onClose: () => void }) {
             placeholder="Search by name, city or state (like CA)"
             aria-label="Search schools"
             data-testid="college-search"
-            className="min-h-11 w-full rounded-xl bg-surface px-3 text-base ring-1 ring-ink/15"
+            className="min-h-11 w-full rounded-xl bg-surface px-3 text-base ring-1 ring-line"
           />
           <div className="flex gap-2">
-            <select aria-label="Size" value={filters.size} onChange={(e) => setFilters({ ...filters, size: e.target.value as BrowseFilters['size'] })} className="min-h-11 flex-1 rounded-xl bg-surface px-2 text-base ring-1 ring-ink/15">
+            <select aria-label="Size" value={filters.size} onChange={(e) => setFilters({ ...filters, size: e.target.value as BrowseFilters['size'] })} className="min-h-11 flex-1 rounded-xl bg-surface px-2 text-base ring-1 ring-line">
               <option value="">Any size</option>
               <option value="small">Small (under 2,000)</option>
               <option value="medium">Medium</option>
               <option value="large">Large (over 10,000)</option>
             </select>
-            <select aria-label="Type" value={filters.control} onChange={(e) => setFilters({ ...filters, control: e.target.value as BrowseFilters['control'] })} className="min-h-11 flex-1 rounded-xl bg-surface px-2 text-base ring-1 ring-ink/15">
+            <select aria-label="Type" value={filters.control} onChange={(e) => setFilters({ ...filters, control: e.target.value as BrowseFilters['control'] })} className="min-h-11 flex-1 rounded-xl bg-surface px-2 text-base ring-1 ring-line">
               <option value="">Any type</option>
               <option value="public">Public</option>
               <option value="private-nonprofit">Private</option>

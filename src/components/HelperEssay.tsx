@@ -35,7 +35,7 @@ export default function HelperEssay({ onClose }: { onClose: () => void }) {
       <p className="text-sm text-ink/70">Paste an essay or just an idea. You get written feedback only: no score, no grade, and no rewrite. It stays your voice.</p>
       <div className="flex gap-2" role="group" aria-label="What are you pasting">
         {(['essay', 'idea'] as const).map((k) => (
-          <button key={k} type="button" aria-pressed={kind === k} onClick={() => setKind(k)} data-testid={`essay-kind-${k}`} className={`min-h-11 flex-1 rounded-xl text-sm font-semibold ring-1 ${kind === k ? 'bg-accent text-white ring-accent' : 'bg-surface ring-ink/15'}`}>
+          <button key={k} type="button" aria-pressed={kind === k} onClick={() => setKind(k)} data-testid={`essay-kind-${k}`} className={`min-h-11 flex-1 rounded-xl text-sm font-semibold ring-1 ${kind === k ? 'bg-accent text-accent-on ring-accent' : 'bg-surface ring-line'}`}>
             {k === 'essay' ? 'A draft' : 'An idea'}
           </button>
         ))}
@@ -45,7 +45,7 @@ export default function HelperEssay({ onClose }: { onClose: () => void }) {
       <PrimaryButton onClick={send} disabled={busy || text.trim().length === 0} testId="essay-send">{busy ? 'Reading…' : 'Send'}</PrimaryButton>
       {error && <p role="alert" className="text-sm text-red-700" data-testid="essay-error">{error}</p>}
       {result && (
-        <div className="rounded-2xl bg-surface p-4 ring-1 ring-ink/15" data-testid="essay-feedback">
+        <div className="rounded-2xl bg-surface p-4 ring-1 ring-line" data-testid="essay-feedback">
           <p className="whitespace-pre-wrap text-sm">{result.feedback}</p>
           <p className="mt-2 text-xs text-ink/60">AI feedback. It can be wrong, and the essay is yours.</p>
         </div>

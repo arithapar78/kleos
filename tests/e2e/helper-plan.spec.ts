@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test'
+import { signInForTest } from './helpers/account'
 import { openFreshApp } from './helpers/app'
 
 // Phase 20, Feature 37: the plan popup. UI only: nothing is charged.
@@ -56,4 +57,16 @@ test('T20.4 with the paywall switch on, Subscribe is disabled and the Helper sta
   await popup.getByTestId('close-button').click()
   await expect(page.getByTestId('helper-locked')).toBeVisible()
   await expect(page.getByTestId('helper-open')).toHaveCount(0)
+})
+
+test('T21.8 with the pilot off, nothing about STEAM Buddy shows and its address answers 404', async ({ page }) => {
+  await openFreshApp(page)
+  await signInForTest(page, 'nobuddy')
+  await page.getByRole('tab', { name: 'Helper' }).click()
+  await expect(page.getByTestId('plan-coming-soon')).toContainText('STEAM buddies')
+  await page.getByRole('button', { name: 'Try it free during beta' }).click()
+  await expect(page.getByTestId('helper-start')).toBeVisible()
+  await expect(page.getByTestId('buddy-card')).toHaveCount(0)
+  const status = await page.evaluate(async () => (await fetch('/api/buddy/me', { method: 'POST' })).status)
+  expect(status).toBe(404)
 })

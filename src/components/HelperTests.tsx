@@ -16,7 +16,7 @@ function Facts({ facts }: { facts: Fact[] }) {
   return (
     <ul className="mt-2 flex flex-col gap-2">
       {facts.map((f) => (
-        <li key={f.text} className="rounded-2xl bg-ink/[0.03] p-3 text-sm ring-1 ring-ink/10" data-testid="test-fact">
+        <li key={f.text} className="rounded-2xl bg-ink/[0.03] p-3 text-sm ring-1 ring-line" data-testid="test-fact">
           {f.text}
           <br />
           <Source source={f.source} />
@@ -41,7 +41,7 @@ export default function HelperTests({ onClose }: { onClose: () => void }) {
       <QuietButton onClick={onClose} testId="tests-back">Back</QuietButton>
       <h3 className="text-base font-semibold">Tests: what we confirmed</h3>
       {factsNeedRefresh(now) && (
-        <p className="rounded-2xl bg-ink/[0.03] p-3 text-sm ring-1 ring-ink/10" data-testid="facts-refresh">These test dates need a refresh. Check the official pages linked below.</p>
+        <p className="rounded-2xl bg-ink/[0.03] p-3 text-sm ring-1 ring-line" data-testid="facts-refresh">These test dates need a refresh. Check the official pages linked below.</p>
       )}
       <p className="text-sm text-ink/70">Every line below was read on the official page linked under it. Whether a school wants test scores, or uses superscores, is the school's choice: check its own page.</p>
 
@@ -87,7 +87,7 @@ export default function HelperTests({ onClose }: { onClose: () => void }) {
       <section data-testid="study-plan">
         <h4 className="text-sm font-semibold">Study plan</h4>
         <p className="text-sm text-ink/70">Pick a test date. The plan is simple arithmetic from the weeks left. It makes no promise about your score.</p>
-        <select value={chosen} onChange={(e) => setChosen(e.target.value)} aria-label="Test date" data-testid="study-date" className="mt-2 min-h-11 w-full rounded-xl bg-surface px-3 text-base ring-1 ring-ink/15">
+        <select value={chosen} onChange={(e) => setChosen(e.target.value)} aria-label="Test date" data-testid="study-date" className="mt-2 min-h-11 w-full rounded-xl bg-surface px-3 text-base ring-1 ring-line">
           <option value="">Choose a date</option>
           {sat.map((d) => (
             <option key={`sat-${d.date}`} value={d.date}>SAT, {formatDate(d.date)}</option>
@@ -102,7 +102,7 @@ export default function HelperTests({ onClose }: { onClose: () => void }) {
             <p className="text-sm font-medium" data-testid="study-summary">{plan.weeksLeft >= 1 ? `${plan.weeksLeft} week${plan.weeksLeft === 1 ? '' : 's'} left` : `${plan.daysLeft} day${plan.daysLeft === 1 ? '' : 's'} left`}, with {plan.fullTests} full practice test{plan.fullTests === 1 ? '' : 's'}.</p>
             <ol className="mt-2 flex flex-col gap-2">
               {plan.weeks.map((w) => (
-                <li key={w.week} className="rounded-2xl bg-surface p-3 text-sm ring-1 ring-ink/15" data-testid="study-week">
+                <li key={w.week} className="rounded-2xl bg-surface p-3 text-sm ring-1 ring-line" data-testid="study-week">
                   <span className="font-semibold">Week {w.week}: </span>
                   {w.text}
                 </li>

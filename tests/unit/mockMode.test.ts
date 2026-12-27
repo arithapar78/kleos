@@ -6,9 +6,9 @@ describe('tests never call the real AI', () => {
     expect(process.env.ANTHROPIC_API_KEY).toBeUndefined()
   })
 
-  it('both Playwright servers are started with FORCE_MOCK_AI', () => {
+  it('every Playwright server is started with FORCE_MOCK_AI', () => {
     const config = readFileSync('playwright.config.ts', 'utf8')
-    expect(config.match(/FORCE_MOCK_AI: '1'/g)).toHaveLength(2)
+    expect(config.match(/FORCE_MOCK_AI: '1'/g)).toHaveLength(3)
   })
 
   it('the local server drops the key when FORCE_MOCK_AI is set', () => {

@@ -3,8 +3,8 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <meta name="theme-color" content="#f4f5f7" media="(prefers-color-scheme: light)" />
-    <meta name="theme-color" content="#0a0f1c" media="(prefers-color-scheme: dark)" />
+    <meta name="theme-color" content="#e8ebf3" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#050b1f" media="(prefers-color-scheme: dark)" />
     <!-- Light or dark from Settings, applied before the first paint so the
          screen never flashes the wrong colour. Same logic as src/lib/theme.ts. -->
     <script>
@@ -12,12 +12,12 @@
         var t = localStorage.getItem('trophy-case.theme')
         if (t === 'light' || t === 'dark') {
           document.documentElement.setAttribute('data-theme', t)
-          var c = t === 'dark' ? '#0a0f1c' : '#f4f5f7'
+          var c = t === 'dark' ? '#050b1f' : '#e8ebf3'
           document.querySelectorAll('meta[name="theme-color"]').forEach(function (m) { m.content = c })
         }
       } catch (e) {}
     </script>
-    <link rel="icon" type="image/svg+xml" href="/icon.svg" />
+    <link rel="icon" type="image/png" href="/favicon.png" />
     <!-- The app's own stylesheet, so this page looks like the app. The page
          itself is plain HTML: it reads fine with no JavaScript at all, which
          is what a parent or Google's reviewers opening a link need. -->
@@ -31,7 +31,7 @@
       <a href="/" class="text-sm font-medium text-accent-ink underline underline-offset-2">← Back to Trophy Case</a>
 
       <h1 class="mt-4 text-3xl font-bold tracking-tight">Privacy policy</h1>
-      <p class="mt-1 text-sm text-ink/60">Last changed September 23, 2026</p>
+      <p class="mt-1 text-sm text-ink/60">Last changed December 27, 2026</p>
 
       <p class="mt-5">
         Trophy Case is an app for saving your achievements and getting advice on them. It is a small independent project, and
@@ -42,8 +42,8 @@
       <section class="mt-8 rounded-[var(--radius-sheet)] bg-surface p-5 shadow-card">
         <h2 class="text-lg font-semibold">The short version</h2>
         <ul class="mt-2 list-disc space-y-1 pl-5">
-          <li>Your achievements and photos stay on your own phone or computer. We never have a copy.</li>
-          <li>If you sign in, our server keeps your email address and a few details needed to run your account. Nothing about your achievements.</li>
+          <li>Your achievements and photos stay on your own phone or computer. The one exception is the STEAM Buddy pilot: if you are invited and choose to share some achievements with a mentor, our server keeps the words you shared until you delete them or 90 days pass. Never photos.</li>
+          <li>If you sign in, our server keeps your email address and a few details needed to run your account.</li>
           <li>The AI only sees something when you ask it to. Then it goes to Anthropic, the company that makes the AI, to get the answer.</li>
           <li>No ads, no tracking, no analytics. We never sell or share your information.</li>
           <li>Accounts are for people 13 and older.</li>
@@ -53,7 +53,7 @@
       <h2 class="mt-8 text-xl font-semibold">What stays on your device</h2>
       <p class="mt-2">
         Every achievement, photo, goal, ranking, profile summary, headshot, résumé detail, Scout conversation and High School Helper answer (grades, test scores, courses, majors, preferences, saved colleges) is stored in your browser's own storage on the
-        device you are using. It is not sent to our server and there is no cloud copy. That also means that if you delete the
+        device you are using. It is not stored on our server and there is no cloud copy, except what you choose to share with a STEAM Buddy (below). That also means that if you delete the
         app's data or lose the device without a backup, it is gone. Settings has "Back up everything", which makes a file you
         keep wherever you like. We never see that file.
       </p>
@@ -85,9 +85,24 @@
         <li>if you are a parent and give permission for AI to be used for a child under 13: a random id for that child's profile, when you gave permission, and which version of the wording you agreed to. Never the child's name or birth date.</li>
       </ul>
       <p class="mt-2">
-        That is the whole list. No achievements, no photos, no goal, no conversations. Our host, Vercel, keeps ordinary
+        That is the whole list, unless you use STEAM Buddy (next section). No photos, no goal, no conversations. Our host, Vercel, keeps ordinary
         short-lived server logs (such as the time of a request and the address it came from), like every website.
       </p>
+
+      <h2 class="mt-8 text-xl font-semibold" data-testid="privacy-buddy">STEAM Buddy (a small pilot, by invitation)</h2>
+      <p class="mt-2">
+        Invited students aged 13 and older can ask a high school mentor for feedback. A parent gives written permission first.
+        This is the only part of Trophy Case where something you wrote about your achievements is kept on our server and read by
+        other people. Nothing is sent until you have seen exactly what it is and tapped Send.
+      </p>
+      <ul class="mt-2 list-disc space-y-1 pl-5">
+        <li><strong>What is sent and kept:</strong> your interest, your grade, your question, and for each achievement you pick (up to 5) its title, category, year and description. You can change that copy first.</li>
+        <li><strong>What is never sent:</strong> photos, your name, the school or organisation box, the exact date, or your location. If you typed a name or a school into a title or description, take it out before you send.</li>
+        <li><strong>Who reads it:</strong> the adult running the pilot, who also sees your account email, and the one mentor they choose. The mentor never sees your email.</li>
+        <li><strong>What comes back:</strong> the mentor's written review, after an adult has read and approved it, with the mentor's first name. There is no chat, and messages with contact details in them are refused.</li>
+        <li><strong>How long:</strong> 90 days from the day you send it, then it is deleted. You can delete it sooner on the Helper tab. "Delete my account" and "Delete everything" remove it too.</li>
+        <li>For mentors, we also keep the reviews they write, and their email and first name for as long as they are in the pilot.</li>
+      </ul>
 
       <h2 class="mt-8 text-xl font-semibold">Who else sees anything</h2>
       <h3 class="mt-3 font-semibold">Anthropic, for the AI</h3>
@@ -130,6 +145,7 @@
       <ul class="mt-2 list-disc space-y-1 pl-5">
         <li>Your account: Settings, then "Delete my account". It is removed from our server straight away.</li>
         <li>Everything on your device: Settings, then "Delete everything".</li>
+        <li>Anything you shared with a STEAM Buddy: the Helper tab, then "Delete". Deleting your account removes it as well.</li>
         <li>Or email us and we will delete your account for you. We cannot reach anything on your device.</li>
       </ul>
 

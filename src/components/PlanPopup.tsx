@@ -19,7 +19,7 @@ export default function PlanPopup({ paywallEnabled, onClose }: { paywallEnabled:
         aria-modal="true"
         aria-labelledby="plan-title"
         data-testid="plan-popup"
-        className="max-h-[90dvh] w-full max-w-sm overflow-y-auto rounded-3xl bg-surface p-5 text-ink shadow-float ring-1 ring-ink/5"
+        className="max-h-[90dvh] w-full max-w-sm overflow-y-auto rounded-3xl bg-surface p-5 text-ink shadow-float ring-1 ring-line"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-start justify-between gap-3">
@@ -46,7 +46,7 @@ export default function PlanPopup({ paywallEnabled, onClose }: { paywallEnabled:
         </ul>
 
         <h3 className="mt-4 text-sm font-semibold">Coming soon</h3>
-        <p className="mt-2 rounded-2xl bg-ink/[0.04] p-3 text-sm text-ink/70 ring-1 ring-ink/10" data-testid="plan-coming-soon">
+        <p className="mt-2 rounded-2xl bg-ink/[0.04] p-3 text-sm text-ink/70 ring-1 ring-line" data-testid="plan-coming-soon">
           {HELPER_COMING_SOON}. Not available yet.
         </p>
 
@@ -65,7 +65,7 @@ export default function PlanPopup({ paywallEnabled, onClose }: { paywallEnabled:
           <button
             type="button"
             onClick={onClose}
-            className="mt-5 min-h-12 w-full rounded-2xl bg-accent px-4 font-semibold text-white transition-transform active:scale-[0.98]"
+            className="mt-5 min-h-12 w-full rounded-2xl bg-accent px-4 font-semibold text-accent-on transition-transform active:scale-[0.98]"
           >
             Try it free during beta
           </button>

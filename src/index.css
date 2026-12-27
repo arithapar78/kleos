@@ -1,29 +1,64 @@
 @import "tailwindcss";
 
+/* Recursive, the same typeface EcoPrompt uses, kept in the app so it also
+   works offline. The second one is the same file with its monospace switch
+   on, for small labels. Free to use: see src/fonts/OFL.txt. */
+@font-face {
+  font-family: "Recursive"; font-weight: 400 900; font-display: swap;
+  src: url("./fonts/recursive.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Recursive Mono"; font-weight: 400 900; font-display: swap;
+  src: url("./fonts/recursive.woff2") format("woff2"); font-variation-settings: "MONO" 1;
+}
+
 /* One place for the app's look. Tailwind turns each of these into a utility
    class: --color-page becomes bg-page, --color-ink becomes text-ink, and so
    on. Changing a value here changes it everywhere in the app. */
 @theme {
-  /* page is the background behind everything; surface is cards and sheets
-     that sit on top of it. Two different colours is what makes a card look
-     like a card instead of a rectangle drawn on the wall. */
-  --color-page: #f4f5f7;
-  --color-surface: #ffffff;
-  --color-ink: #0f172a;
+  /* The layout is EcoPrompt's (leaf corners, solid bordered cards, heavy
+     tight titles, mono labels). The colours are the logo's: navy, gold and
+     cream. page is behind everything; surface is cards on top of it. */
+  --color-page: #e8ebf3;
+  --color-surface: #fafbfd;
+  --color-surface-2: #dfe4ef;
+  --color-line: #bcc4d8;
+  --color-ink: #0b1430;
 
-  /* Amber, like a trophy. accent is for large fills, accent-ink for text
-     and icons, which needs to be darker to stay readable on white. */
-  --color-accent: #f59e0b;
-  --color-accent-ink: #b45309;
+  /* accent is for large fills, accent-on for what sits on them, accent-ink
+     for gold text and icons, which must be darker to stay readable. */
+  --color-accent: #e8ad3f;
+  --color-accent-on: #0b1430;
+  --color-accent-ink: #7a5000;
 
-  --font-sans: ui-rounded, "SF Pro Rounded", -apple-system, BlinkMacSystemFont,
-    "Segoe UI", Roboto, system-ui, sans-serif;
+  /* The one dark panel, the logo's own navy, the same in both modes. */
+  --color-panel: #000618;
+  --color-panel-ink: #fdf6ea;
+  --color-gold: #f0bd58;
 
-  --radius-sheet: 1.75rem;
+  --font-sans: "Recursive", -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+  --font-mono: "Recursive Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
 
-  /* Soft, low shadows. A phone screen is small; heavy shadows look muddy. */
-  --shadow-card: 0 1px 2px rgb(15 23 42 / 0.06), 0 4px 12px -4px rgb(15 23 42 / 0.08);
-  --shadow-float: 0 8px 24px -6px rgb(15 23 42 / 0.25);
+  /* Leaf corners: round top-left and bottom-right, nearly square otherwise. */
+  --radius-xl: 12px 3px 12px 3px;
+  --radius-2xl: 14px 3px 14px 3px;
+  --radius-3xl: 22px 4px 22px 4px;
+  --radius-pill: 10px 3px 10px 3px;
+  --radius-sheet: 22px;
+
+  --shadow-card: 0 1px 2px rgb(11 20 48 / 0.08);
+  --shadow-float: 0 8px 24px -6px rgb(11 20 48 / 0.3);
+}
+
+/* Small headings above a group of controls. */
+@utility label-mono {
+  font-family: var(--font-mono);
+  font-variation-settings: "MONO" 1;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: color-mix(in srgb, var(--color-ink) 70%, transparent);
 }
 
 /* Dark colours. Used when the phone is in dark mode, unless Settings says
@@ -31,10 +66,12 @@
    src/lib/theme.ts and the small script in index.html). */
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
-    --color-page: #0a0f1c;
-    --color-surface: #161f33;
-    --color-ink: #f1f5f9;
-    --color-accent-ink: #fbbf24;
+    --color-page: #050b1f;
+    --color-surface: #0f1833;
+    --color-surface-2: #1a2547;
+    --color-line: #2c3a63;
+    --color-ink: #fdf6ea;
+    --color-accent-ink: #f0bd58;
     --shadow-card: 0 1px 2px rgb(0 0 0 / 0.4), 0 4px 12px -4px rgb(0 0 0 / 0.5);
     --shadow-float: 0 8px 24px -6px rgb(0 0 0 / 0.6);
     color-scheme: dark;
@@ -42,10 +79,12 @@
 }
 
 :root[data-theme="dark"] {
-    --color-page: #0a0f1c;
-    --color-surface: #161f33;
-    --color-ink: #f1f5f9;
-    --color-accent-ink: #fbbf24;
+    --color-page: #050b1f;
+    --color-surface: #0f1833;
+    --color-surface-2: #1a2547;
+    --color-line: #2c3a63;
+    --color-ink: #fdf6ea;
+    --color-accent-ink: #f0bd58;
     --shadow-card: 0 1px 2px rgb(0 0 0 / 0.4), 0 4px 12px -4px rgb(0 0 0 / 0.5);
     --shadow-float: 0 8px 24px -6px rgb(0 0 0 / 0.6);
   color-scheme: dark;
@@ -70,6 +109,23 @@ body {
   /* Keep content clear of the notch and home indicator on iPhone. */
   padding: env(safe-area-inset-top) env(safe-area-inset-right)
            env(safe-area-inset-bottom) env(safe-area-inset-left);
+}
+
+/* Red words need to be lighter to read on navy. */
+:root[data-theme="dark"] .text-red-600 { color: #ff8b82; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .text-red-600 { color: #ff8b82; }
+}
+
+/* Titles are heavy and tight, like the wordmark. */
+h1, h2 {
+  font-weight: 800;
+  letter-spacing: -0.03em;
+}
+
+/* Boxes you type in are plain, so they don't look like buttons. */
+input:not([type="checkbox"]):not([type="radio"]), textarea, select {
+  border-radius: 6px;
 }
 
 /* iOS zooms into inputs smaller than 16px. This stops that. */

@@ -59,6 +59,7 @@ Trophy Case is a phone-first web app. A student (13 to 18) or a parent photograp
 | 12. Hello card: welcome with optional name, what's new after an update, reopen from Settings | Built and tested, **not pushed, not phone-checked** | `d93245f`, `4d19195` |
 | 18. Headshot, résumé details, résumé PDF (2 pages max) | Built and tested, **committed locally, not pushed, not phone-checked** | see Phase 18 below |
 | 20. High School Helper (beta): steps (a) tabs, (b) plan popup, (c) college data, (d) intake done; Phase 20 built through step (f): see the Phase 20 section for what it does and what is left | Done, pushed and phone-checked | see Phase 20 below |
+| 21. STEAM Buddy pilot, new look and logo | Built and tested, pilot **switched off** until people and permissions are ready, **not phone-checked** | see Phase 21 below |
 | Later. Store wrappers: Amazon Appstore, Apple App Store | Planned | |
 
 Every phase gets a numbered section in REQUIREMENTS.md before the code (Phases 0 to 5 are there). Checkboxes are for Ari to tick on the phone.
@@ -381,3 +382,17 @@ Open Helper: popup once; Get started; each screen is easy with a thumb, Skip wor
 - Screens: `HelperNext`, `HelperTests`, `HelperAp`, `HelperEssay`, plus the Explain button and old-data banner in `HelperColleges`. `useHelperData` shares the live reads.
 - Tests: `helperPlanning.test.ts`, `helperAi.test.ts`, `tests/e2e/helper-plan-ahead.spec.ts` (T20.21, T20.23 to T20.26), and T20.20b in `helper-colleges.spec.ts`.
 - Not built: the AI choosing the three "improve" moves, the AI note on how many APs are reasonable, the extra browser filters (40.11), the remaining "unknown for later" items.
+
+## Phase 21: STEAM Buddy pilot and a new look (2026-12-27)
+
+Requirements: REQUIREMENTS.md Phase 21. Privacy: the STEAM Buddy section of PRIVACY.md and privacy.html.
+
+- **Look:** everything is in `src/index.css`. Layout and typeface follow EcoPrompt (`extension/lib/theme.css` there); colours come from the logo. `rounded-xl/2xl/3xl` are now leaf corners, `rounded-pill` is for chips, `label-mono` is the small heading, `text-accent-on` goes on gold. Icons in `public/` were cut from the logo picture (gold on `#000618`). Recursive is in `src/fonts/` with its licence.
+- **How it works:** student (Helper tab) sends, admin (Settings, Run the pilot) picks a buddy, buddy (Settings, Buddy inbox) writes, admin approves or sends back, student reads.
+- **Files:** `server/buddy.ts` (who may do what), `server/buddyRoutes.ts` and `api/buddy/[action].ts` (one function), `server/store.ts` (`buddy:<id>`, 90 days), `src/lib/buddyTypes.ts`, `buddyClient.ts`, the rules at the end of `validation.ts`, and the `Buddy*.tsx` screens.
+- **`api/` is now at 12 of 12 functions.** The next route has to fold into an existing one.
+- **To switch it on:** set the four `BUDDY_` variables in Vercel (see `.env.example`) and redeploy. Do not do this before there is an adult admin who is not also the buddy, and written permission from each student's parent. To switch it off, remove `BUDDY_PILOT_ENABLED`; deleting still works.
+- **To try it on a laptop:** `BUDDY_SAMPLE=1` in `.env.local`, `npm run dev`, then sign in as `sample-student@example.com`, `sample-admin@example.com` or `sample-buddy@example.com`.
+- **Known limits:** contact details are caught by pattern matching, so an adult must still read everything. Nobody is emailed when something is waiting: the admin and buddies have to open the app.
+- Older tests that named the old page colours, the old what's-new id and the number of Playwright servers were updated to match.
+

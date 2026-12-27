@@ -49,12 +49,14 @@ export interface CardData {
   bars: CategoryBar[]
 }
 
-const INK = '#0f172a'
+const INK = '#0b1430'
 const MUTED = '#64748b'
-const ACCENT = '#f59e0b'
-const ACCENT_INK = '#b45309'
-const PAGE = '#f4f5f7'
-const FONT = 'ui-rounded, "SF Pro Rounded", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, system-ui, sans-serif'
+const ACCENT = '#e8ad3f'
+const ACCENT_INK = '#7a5000'
+const PANEL = '#000618'
+const PANEL_INK = '#fdf6ea'
+const PAGE = '#e8ebf3'
+const FONT = 'Recursive, ui-rounded, "SF Pro Rounded", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, system-ui, sans-serif'
 
 function font(weight: number, size: number): string {
   return `${weight} ${size}px ${FONT}`
@@ -84,11 +86,12 @@ export function drawProfileCard(data: CardData): Promise<Blob> {
   // Page and header band.
   ctx.fillStyle = PAGE
   ctx.fillRect(0, 0, CARD_WIDTH, CARD_HEIGHT)
-  ctx.fillStyle = ACCENT
+  ctx.fillStyle = PANEL
   ctx.fillRect(0, 0, CARD_WIDTH, 300)
-  ctx.fillStyle = '#ffffff'
+  ctx.fillStyle = ACCENT
   ctx.font = font(600, 34)
   ctx.fillText('TROPHY CASE', pad, 90)
+  ctx.fillStyle = PANEL_INK
   ctx.font = font(800, 76)
   ctx.fillText('Who I am', pad, 170)
   if (data.headshot) {
@@ -170,7 +173,7 @@ export function drawProfileCard(data: CardData): Promise<Blob> {
     ctx.font = font(600, Math.min(28, rowHeight - 24))
     const [label] = wrapLines(bar.category, labelWidth - 20, measure, 1)
     ctx.fillText(label, pad, rowY + rowHeight / 2 + 10)
-    ctx.fillStyle = 'rgba(245, 158, 11, 0.18)'
+    ctx.fillStyle = 'rgba(232, 173, 63, 0.22)'
     roundRect(ctx, pad + labelWidth, rowY + 10, barMax, rowHeight - 24, (rowHeight - 24) / 2)
     ctx.fill()
     ctx.fillStyle = ACCENT

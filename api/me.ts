@@ -9,6 +9,7 @@ import { authenticate } from '../server/auth.js'
 import { mockBillingAllowed } from '../server/billing.js'
 import { applyConsentRequest } from '../server/consent.js'
 import { readJsonBody, sendJson } from '../server/http.js'
+import { forgetBuddyData } from '../server/buddy.js'
 import { getStore } from '../server/storeInstance.js'
 import { getCreditsFor } from '../server/credits.js'
 import { getUsageFor } from '../server/usage.js'
@@ -26,6 +27,7 @@ export default async function handler(req: IncomingMessage, res: ServerResponse)
     return
   }
   if (req.method === 'DELETE') {
+    await forgetBuddyData(store, user)
     await store.deleteUser(user.id)
     sendJson(res, 200, { ok: true })
     return

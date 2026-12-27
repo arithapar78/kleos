@@ -53,14 +53,14 @@ export default function FamilySection() {
     })
   }
 
-  const button = 'min-h-11 rounded-2xl px-3 text-sm font-medium ring-1 ring-ink/15 transition-colors active:bg-ink/5 disabled:opacity-40'
-  const field = 'min-h-12 rounded-2xl bg-ink/[0.04] px-3 ring-1 ring-ink/10'
+  const button = 'min-h-11 rounded-2xl px-3 text-sm font-medium ring-1 ring-line transition-colors active:bg-ink/5 disabled:opacity-40'
+  const field = 'min-h-12 rounded-2xl bg-ink/[0.04] px-3 ring-1 ring-line'
 
   function row(id: string, label: string, child?: ChildProfile) {
     const young = child ? isUnder13(child) : false
     const allowed = child ? consents?.includes(child.id) : false
     return (
-      <li key={id} className="rounded-2xl p-3 ring-1 ring-ink/10" data-testid="family-profile">
+      <li key={id} className="rounded-2xl p-3 ring-1 ring-line" data-testid="family-profile">
         <div className="flex items-center justify-between gap-2">
           <span className="min-w-0">
             <span className="block truncate font-medium">{label}</span>
@@ -124,7 +124,7 @@ export default function FamilySection() {
                     await setChildConsent(child.id, { isParentAndAdult: consenting.parent, agrees: consenting.agrees })
                     setConsenting(undefined)
                   })}
-                  className="min-h-11 rounded-2xl bg-accent px-4 font-semibold text-white disabled:bg-ink/10 disabled:text-ink/40"
+                  className="min-h-11 rounded-2xl bg-accent px-4 font-semibold text-accent-on disabled:bg-ink/10 disabled:text-ink/40"
                 >
                   Give permission
                 </button>
@@ -188,7 +188,7 @@ export default function FamilySection() {
 
   return (
     <section className="mt-5" data-testid="family-section">
-      <h3 className="text-xs font-semibold uppercase tracking-wide text-ink/45">Family</h3>
+      <h3 className="label-mono">Family</h3>
       <p className="mt-1 text-sm opacity-70">
         A separate trophy case for each child, kept on this phone. For a child under 13, AI stays off until a parent gives
         permission.
@@ -200,7 +200,7 @@ export default function FamilySection() {
       </ul>
 
       {adding ? (
-        <div className="mt-3 flex flex-col gap-2 rounded-2xl p-3 ring-1 ring-ink/10" data-testid="add-child-form">
+        <div className="mt-3 flex flex-col gap-2 rounded-2xl p-3 ring-1 ring-line" data-testid="add-child-form">
           <input aria-label="Child's first name" maxLength={30} value={name} onChange={(e) => setName(e.target.value)} placeholder="First name" className={field} />
           <div className="flex gap-2">
             <select aria-label="Child's birth month" value={month} onChange={(e) => setMonth(e.target.value)} className={`${field} flex-1`}>
@@ -225,7 +225,7 @@ export default function FamilySection() {
             <button type="button" className={button} onClick={() => setAdding(false)}>
               Cancel
             </button>
-            <button type="button" data-testid="add-child-save" disabled={busy} onClick={() => void add()} className="min-h-11 flex-1 rounded-2xl bg-accent px-4 font-semibold text-white">
+            <button type="button" data-testid="add-child-save" disabled={busy} onClick={() => void add()} className="min-h-11 flex-1 rounded-2xl bg-accent px-4 font-semibold text-accent-on">
               Add
             </button>
           </div>

@@ -42,7 +42,7 @@ export default function HelloCard({ kind, name, askName, onDone }: Props) {
         autoComplete="given-name"
         placeholder="Your first name"
         onChange={(e) => setTyped(e.target.value)}
-        className="mt-2 w-full rounded-2xl bg-ink/[0.04] px-4 py-3 ring-1 ring-ink/10"
+        className="mt-2 w-full rounded-2xl bg-ink/[0.04] px-4 py-3 ring-1 ring-line"
       />
     </label>
   )
@@ -73,22 +73,16 @@ export default function HelloCard({ kind, name, askName, onDone }: Props) {
         data-testid="hello-card"
         className="animate-sheet flex max-h-[92vh] w-full max-w-lg flex-col overflow-hidden rounded-t-sheet bg-surface text-ink shadow-float sm:rounded-3xl"
       >
-        <div className="relative bg-gradient-to-br from-amber-500 to-orange-600 px-5 pb-6 pt-5 text-white">
-          {/* White X on the orange, in light and dark mode alike. */}
-          <div className="absolute right-3 top-3 rounded-full bg-white/20 [&_button]:border-white/40 [&_button]:text-white">
+        <div className="relative bg-panel px-5 pb-6 pt-5 text-panel-ink">
+          {/* A light X on the navy panel, in light and dark mode alike. */}
+          <div className="absolute right-3 top-3 rounded-pill bg-white/20 [&_button]:border-white/40 [&_button]:text-white">
             <CloseButton onClose={done} />
           </div>
-          <span aria-hidden="true" className="flex h-12 w-12 items-center justify-center rounded-2xl bg-white/20">
-            <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-              <path d="M7 4h10v5a5 5 0 0 1-10 0z" />
-              <path d="M7 5H4v2a3 3 0 0 0 3 3M17 5h3v2a3 3 0 0 1-3 3" />
-              <path d="M12 14v4M9 21h6" />
-            </svg>
-          </span>
+          <img src="/logo.png" alt="" width="176" height="120" className="-ml-1 h-[120px] w-[176px]" />
           <h2 id="hello-title" data-testid="hello-greeting" className="mt-3 text-3xl font-bold tracking-tight">
             {greeting(typed)}
           </h2>
-          <p className="mt-1 text-white/90">
+          <p className="mt-1 text-panel-ink/85">
             {isWelcome ? 'Welcome to Trophy Case, a place to keep every win, big or small.' : "Here's what's new."}
           </p>
         </div>
@@ -98,14 +92,14 @@ export default function HelloCard({ kind, name, askName, onDone }: Props) {
 
           {isWelcome ? (
             <>
-              <h3 className="mb-3 text-xs font-semibold uppercase tracking-wide text-ink/45">How it works</h3>
+              <h3 className="mb-3 label-mono">How it works</h3>
               {steps}
             </>
           ) : (
             <>
               <ul className="flex flex-col gap-3" data-testid="whats-new-list">
                 {WHATS_NEW.items.map((item) => (
-                  <li key={item.title} className="rounded-2xl bg-ink/[0.03] p-3 ring-1 ring-ink/5">
+                  <li key={item.title} className="rounded-2xl bg-ink/[0.03] p-3 ring-1 ring-line">
                     <p className="font-semibold">{item.title}</p>
                     <p className="text-sm text-ink/70">{item.text}</p>
                   </li>
@@ -120,12 +114,12 @@ export default function HelloCard({ kind, name, askName, onDone }: Props) {
           )}
         </div>
 
-        <div className="border-t border-ink/5 px-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] pt-3">
+        <div className="border-t border-line px-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] pt-3">
           <button
             type="button"
             onClick={done}
             data-testid="hello-done"
-            className="min-h-12 w-full rounded-2xl bg-accent text-base font-semibold text-white shadow-card transition-transform active:scale-[0.98]"
+            className="min-h-12 w-full rounded-2xl bg-accent text-base font-semibold text-accent-on shadow-card transition-transform active:scale-[0.98]"
           >
             {isWelcome ? "Let's go" : 'Got it'}
           </button>

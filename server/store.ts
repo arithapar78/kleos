@@ -7,6 +7,8 @@
 
 import type { Redis } from '@upstash/redis'
 
+import type { BuddyAsk, BuddyReview, BuddyStatus } from '../src/lib/buddyTypes.js'
+
 export type Plan = 'free' | 'pro'
 
 export interface User {
@@ -26,6 +28,22 @@ export interface Consent {
   at: number
   version: string
 }
+
+// Phase 21: one STEAM Buddy request, the only place a student's words are
+// ever kept on the server, and only what they chose to share.
+export interface BuddyRequest extends BuddyAsk {
+  id: string
+  studentId: string
+  status: BuddyStatus
+  createdAt: number
+  buddyEmail?: string
+  buddyName?: string
+  review?: BuddyReview
+  adminNote?: string
+  reportedBy?: 'student' | 'buddy'
+}
+
+export const BUDDY_TTL_SECONDS = 90 * 24 * 60 * 60 // 90 days from the day it was sent
 
 export const SESSION_TTL_SECONDS = 90 * 24 * 60 * 60 // 90 days
 const USAGE_TTL_SECONDS = 5 * 60 * 60
@@ -55,6 +73,12 @@ export interface Store {
   deleteConsent(userId: string, profileId: string): Promise<void>
   listConsents(userId: string): Promise<string[]>
   getUserByStripeCustomer(customerId: string): Promise<User | undefined>
+  addBuddyRequest(request: BuddyRequest): Promise<void>
+  // Changes a request that is still there. One deleted meanwhile stays deleted.
+  updateBuddyRequest(request: BuddyRequest): Promise<void>
+  getBuddyRequest(id: string): Promise<BuddyRequest | undefined>
+  listBuddyRequests(): Promise<BuddyRequest[]>
+  deleteBuddyRequest(id: string): Promise<void>
   // Stripe can deliver the same message twice. markEventSeen returns false
   // if we have handled this id before, so the handler can stop.
   markEventSeen(eventId: string): Promise<boolean>
@@ -71,6 +95,8 @@ export function memoryStore(): Store {
   const credits = new Map<string, number>()
   const consents = new Map<string, Consent>()
   const seenEvents = new Set<string>()
+  const buddyRequests = new Map<string, BuddyRequest>()
+  const alive = (r: BuddyRequest | undefined) => (r && r.createdAt + BUDDY_TTL_SECONDS * 1000 > Date.now() ? r : undefined)
   return {
     async getUser(id) {
       return users.get(id)
@@ -128,6 +154,21 @@ export function memoryStore(): Store {
       for (const u of users.values()) if (u.stripeCustomerId === customerId) return u
       return undefined
     },
+    async addBuddyRequest(request) {
+      buddyRequests.set(request.id, structuredClone(request))
+    },
+    async updateBuddyRequest(request) {
+      if (buddyRequests.has(request.id)) buddyRequests.set(request.id, structuredClone(request))
+    },
+    async getBuddyRequest(id) {
+      return structuredClone(alive(buddyRequests.get(id)))
+    },
+    async listBuddyRequests() {
+      return structuredClone([...buddyRequests.values()].filter((r) => alive(r)))
+    },
+    async deleteBuddyRequest(id) {
+      buddyRequests.delete(id)
+    },
     async markEventSeen(eventId) {
       if (seenEvents.has(eventId)) return false
       seenEvents.add(eventId)
@@ -140,7 +181,13 @@ export function memoryStore(): Store {
 // sessions:<id> = set of tokens, usage:<id> = JSON list of timestamps
 // (expires), credits:<id>:<YYYY-MM> = AI credits used that month (expires),
 // consent:<id>:<profile id> = a parent's permission for one child profile,
+// buddy:<request id> = one STEAM Buddy request (expires 90 days after it was
+// sent), buddy-ids = set of those ids,
 // customer:<stripe id> -> id, event:<stripe id> (expires).
+function buddyExpiry(request: BuddyRequest): number {
+  return Math.floor(request.createdAt / 1000) + BUDDY_TTL_SECONDS
+}
+
 export function redisStore(redis: Redis): Store {
   return {
     async getUser(id) {
@@ -209,6 +256,29 @@ export function redisStore(redis: Redis): Store {
     async getUserByStripeCustomer(customerId) {
       const id = await redis.get<string>(`customer:${customerId}`)
       return id ? this.getUser(id) : undefined
+    },
+    async addBuddyRequest(request) {
+      await redis.set(`buddy:${request.id}`, request, { exat: buddyExpiry(request) })
+      await redis.sadd('buddy-ids', request.id)
+    },
+    async updateBuddyRequest(request) {
+      // xx means "only if it is still there". The expiry stays the original one.
+      await redis.set(`buddy:${request.id}`, request, { xx: true, exat: buddyExpiry(request) })
+    },
+    async getBuddyRequest(id) {
+      return (await redis.get<BuddyRequest>(`buddy:${id}`)) ?? undefined
+    },
+    async listBuddyRequests() {
+      const ids = await redis.smembers('buddy-ids')
+      if (ids.length === 0) return []
+      const rows = await redis.mget<(BuddyRequest | null)[]>(...ids.map((id) => `buddy:${id}`))
+      const gone = ids.filter((_, i) => !rows[i])
+      for (const id of gone) await redis.srem('buddy-ids', id) // expired by itself
+      return rows.filter((r): r is BuddyRequest => r !== null)
+    },
+    async deleteBuddyRequest(id) {
+      await redis.del(`buddy:${id}`)
+      await redis.srem('buddy-ids', id)
     },
     async markEventSeen(eventId) {
       // nx means "only if it is not already there", so the first caller gets

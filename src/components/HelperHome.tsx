@@ -20,10 +20,10 @@ export default function HelperHome({ onEdit, onStart, onOpenPanel }: { onEdit: (
   const started = profile.updatedAt !== undefined
   if (!started) {
     return (
-      <div className="flex flex-col gap-3 rounded-2xl bg-ink/[0.03] p-4 ring-1 ring-ink/10" data-testid="helper-open">
+      <div className="flex flex-col gap-3 rounded-2xl bg-ink/[0.03] p-4 ring-1 ring-line" data-testid="helper-open">
         <p className="text-sm font-medium">Tell the Helper about you</p>
         <p className="text-sm text-ink/70">A few quick questions, one at a time. You can skip any of them. Everything stays on this phone.</p>
-        <button type="button" onClick={onStart} data-testid="helper-start" className="min-h-12 rounded-2xl bg-accent px-4 font-semibold text-white active:scale-[0.98]">
+        <button type="button" onClick={onStart} data-testid="helper-start" className="min-h-12 rounded-2xl bg-accent px-4 font-semibold text-accent-on active:scale-[0.98]">
           Get started
         </button>
       </div>
@@ -34,7 +34,7 @@ export default function HelperHome({ onEdit, onStart, onOpenPanel }: { onEdit: (
   const lines = summaryLines(profile)
   return (
     <div className="flex flex-col gap-4" data-testid="helper-open">
-      <div className="rounded-2xl bg-ink/[0.03] p-4 ring-1 ring-ink/10" data-testid="helper-home">
+      <div className="rounded-2xl bg-ink/[0.03] p-4 ring-1 ring-line" data-testid="helper-home">
         <p className="text-sm font-medium">{grade ? `You're in ${gradeLabel(grade)}` : 'Your answers'}</p>
         {lines.length > 0 ? (
           <ul className="mt-1 text-sm text-ink/70">
@@ -47,7 +47,7 @@ export default function HelperHome({ onEdit, onStart, onOpenPanel }: { onEdit: (
         )}
       </div>
 
-      <button type="button" onClick={() => onOpenPanel('colleges')} data-testid="helper-open-colleges" className="min-h-12 rounded-2xl bg-accent px-4 font-semibold text-white active:scale-[0.98]">
+      <button type="button" onClick={() => onOpenPanel('colleges')} data-testid="helper-open-colleges" className="min-h-12 rounded-2xl bg-accent px-4 font-semibold text-accent-on active:scale-[0.98]">
         My college list
       </button>
 
@@ -56,7 +56,7 @@ export default function HelperHome({ onEdit, onStart, onOpenPanel }: { onEdit: (
         <ul className="mt-2 flex flex-col gap-2">
           {([['next', 'What to do next'], ['tests', 'Tests and study plan'], ['ap', 'AP planning'], ['essay', 'Essay help']] as const).map(([id, label]) => (
             <li key={id}>
-              <button type="button" onClick={() => onOpenPanel(id)} data-testid={`helper-open-${id}`} className="flex min-h-12 w-full items-center justify-between gap-3 rounded-2xl bg-surface px-4 text-left ring-1 ring-ink/15 active:bg-ink/5">
+              <button type="button" onClick={() => onOpenPanel(id)} data-testid={`helper-open-${id}`} className="flex min-h-12 w-full items-center justify-between gap-3 rounded-2xl bg-surface px-4 text-left ring-1 ring-line active:bg-ink/5">
                 <span className="font-medium">{label}</span>
                 <span className="text-sm text-ink/60">Open</span>
               </button>
@@ -71,7 +71,7 @@ export default function HelperHome({ onEdit, onStart, onOpenPanel }: { onEdit: (
         <ul className="mt-2 flex flex-col gap-2">
           {([['courses', 'Courses and AP scores'], ['activities', 'Your activities'], ['context', 'Where you live']] as const).map(([id, label]) => (
             <li key={id}>
-              <button type="button" onClick={() => onOpenPanel(id)} data-testid={`helper-open-${id}`} className="flex min-h-12 w-full items-center justify-between gap-3 rounded-2xl bg-surface px-4 text-left ring-1 ring-ink/15 active:bg-ink/5">
+              <button type="button" onClick={() => onOpenPanel(id)} data-testid={`helper-open-${id}`} className="flex min-h-12 w-full items-center justify-between gap-3 rounded-2xl bg-surface px-4 text-left ring-1 ring-line active:bg-ink/5">
                 <span className="font-medium">{label}</span>
                 <span className="text-sm text-ink/60">Open</span>
               </button>
@@ -88,7 +88,7 @@ export default function HelperHome({ onEdit, onStart, onOpenPanel }: { onEdit: (
             const count = answeredFields(profile, step).length
             return (
               <li key={step.id}>
-                <button type="button" onClick={() => onEdit(index)} data-testid={`helper-edit-${step.id}`} className="flex min-h-12 w-full items-center justify-between gap-3 rounded-2xl bg-surface px-4 text-left ring-1 ring-ink/15 active:bg-ink/5">
+                <button type="button" onClick={() => onEdit(index)} data-testid={`helper-edit-${step.id}`} className="flex min-h-12 w-full items-center justify-between gap-3 rounded-2xl bg-surface px-4 text-left ring-1 ring-line active:bg-ink/5">
                   <span className="font-medium">{step.title}</span>
                   <span className="text-sm text-ink/60">{count > 0 ? 'Edit' : 'Add'}</span>
                 </button>

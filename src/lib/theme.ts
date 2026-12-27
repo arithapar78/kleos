@@ -6,7 +6,7 @@ export type ThemeChoice = 'system' | 'light' | 'dark'
 export const THEME_KEY = 'trophy-case.theme'
 
 // The status-bar colours, the same as --color-page in index.css.
-const BAR = { light: '#f4f5f7', dark: '#0a0f1c' }
+const BAR = { light: '#e8ebf3', dark: '#050b1f' }
 
 export function getTheme(): ThemeChoice {
   try {

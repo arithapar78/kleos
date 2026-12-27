@@ -185,7 +185,7 @@ export default function AchievementSheet({ mode, categories, onCategoriesChanged
     }
   }
 
-  const fieldClass = 'w-full rounded-2xl bg-ink/[0.04] px-4 py-3 ring-1 ring-ink/10'
+  const fieldClass = 'w-full rounded-2xl bg-ink/[0.04] px-4 py-3 ring-1 ring-line'
   const labelClass = 'mb-1 block text-sm font-medium'
 
   return (
@@ -319,10 +319,10 @@ export default function AchievementSheet({ mode, categories, onCategoriesChanged
         {saveError && <p className="mt-3 rounded-2xl bg-red-600/10 p-3 text-sm text-red-600">{saveError}</p>}
 
         <div className="mt-5 flex gap-3">
-          <button type="button" onClick={onClose} className="min-h-12 flex-1 rounded-2xl font-medium ring-1 ring-ink/15 transition-colors active:bg-ink/5">
+          <button type="button" onClick={onClose} className="min-h-12 flex-1 rounded-2xl font-medium ring-1 ring-line transition-colors active:bg-ink/5">
             Cancel
           </button>
-          <button type="submit" disabled={saving || stillPreparing || needsDate} className="min-h-12 flex-1 rounded-2xl bg-accent font-semibold text-white shadow-card transition-transform active:scale-[0.98] disabled:bg-ink/10 disabled:text-ink/40 disabled:shadow-none">
+          <button type="submit" disabled={saving || stillPreparing || needsDate} className="min-h-12 flex-1 rounded-2xl bg-accent font-semibold text-accent-on shadow-card transition-transform active:scale-[0.98] disabled:bg-ink/10 disabled:text-ink/40 disabled:shadow-none">
             {saving ? 'Saving…' : stillPreparing ? 'Preparing photo…' : needsDate ? 'Pick a date to save' : 'Save'}
           </button>
         </div>

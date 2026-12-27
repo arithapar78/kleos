@@ -64,7 +64,7 @@ export default function RankedView({ achievements, goal, onOpenSettings }: Props
     return (
       <div className="mt-12 text-center text-ink/70">
         <p>Set a goal first, like "get into a top engineering school" or "summer job at a vet clinic".</p>
-        <button type="button" onClick={onOpenSettings} className="mt-4 min-h-11 rounded-2xl bg-accent px-5 font-semibold text-white shadow-card transition-transform active:scale-[0.98]">
+        <button type="button" onClick={onOpenSettings} className="mt-4 min-h-11 rounded-2xl bg-accent px-5 font-semibold text-accent-on shadow-card transition-transform active:scale-[0.98]">
           Set my goal
         </button>
       </div>
@@ -113,7 +113,7 @@ export default function RankedView({ achievements, goal, onOpenSettings }: Props
       {mock && <p className="rounded-2xl bg-accent/15 p-3 text-sm" role="status"><strong>MOCK results.</strong> The AI function has no key yet, so these are samples.</p>}
 
       {recs && (
-        <section className="rounded-3xl bg-surface p-4 shadow-card ring-1 ring-ink/5" data-testid="recommendations">
+        <section className="rounded-3xl bg-surface p-4 shadow-card ring-1 ring-line" data-testid="recommendations">
           <h2 className="font-semibold">What to do next</h2>
           <ol className="mt-2 flex list-decimal flex-col gap-2 pl-5">
             {recs.items.map((item, i) => (
@@ -134,7 +134,7 @@ export default function RankedView({ achievements, goal, onOpenSettings }: Props
           </h2>
           <ol className="mt-2 flex flex-col gap-2">
             {rows.map(({ achievement, ranking }) => (
-              <li key={achievement.id} className="flex gap-3 rounded-2xl bg-surface p-3.5 shadow-card ring-1 ring-ink/5" data-testid="ranked-row">
+              <li key={achievement.id} className="flex gap-3 rounded-2xl bg-surface p-3.5 shadow-card ring-1 ring-line" data-testid="ranked-row">
                 <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-accent/15 text-sm font-bold text-accent-ink">
                   {ranking ? ranking.rank : '–'}
                 </span>

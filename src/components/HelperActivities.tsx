@@ -22,13 +22,13 @@ export default function HelperActivities({ onClose }: { onClose: () => void }) {
       {items === undefined ? (
         <p className="text-sm text-ink/60">Loading…</p>
       ) : items.length === 0 ? (
-        <p className="rounded-2xl bg-ink/[0.03] p-4 text-sm text-ink/70 ring-1 ring-ink/10" data-testid="helper-activities-empty">
+        <p className="rounded-2xl bg-ink/[0.03] p-4 text-sm text-ink/70 ring-1 ring-line" data-testid="helper-activities-empty">
           Nothing saved yet. Add an achievement on the Achievements tab and it will show up here.
         </p>
       ) : (
         <ul className="flex flex-col gap-3">
           {items.map((item) => (
-            <li key={item.achievement.id} className="flex flex-col gap-2 rounded-2xl bg-surface p-3 ring-1 ring-ink/15" data-testid="helper-activity">
+            <li key={item.achievement.id} className="flex flex-col gap-2 rounded-2xl bg-surface p-3 ring-1 ring-line" data-testid="helper-activity">
               <div>
                 <p className="font-medium">{item.achievement.title}</p>
                 <p className="text-xs text-ink/60">

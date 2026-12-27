@@ -31,12 +31,12 @@ export default function CategoriesSection({ custom, onChanged }: Props) {
     }
   }
 
-  const input = 'min-w-0 flex-1 rounded-2xl bg-ink/[0.04] px-4 py-3 ring-1 ring-ink/10'
-  const small = 'min-h-11 rounded-2xl px-3 text-sm font-medium ring-1 ring-ink/15 transition-colors active:bg-ink/5 disabled:opacity-40'
+  const input = 'min-w-0 flex-1 rounded-2xl bg-ink/[0.04] px-4 py-3 ring-1 ring-line'
+  const small = 'min-h-11 rounded-2xl px-3 text-sm font-medium ring-1 ring-line transition-colors active:bg-ink/5 disabled:opacity-40'
 
   return (
     <section className="mt-5" data-testid="categories-section">
-      <h3 className="text-xs font-semibold uppercase tracking-wide text-ink/45">Your categories</h3>
+      <h3 className="label-mono">Your categories</h3>
       <p className="mt-1 text-sm opacity-70">
         Everyone gets School, Sports, Arts, Community Service, Work, Clubs &amp; Leadership, Awards and Other. Add your own for
         anything more specific. Up to {MAX_CUSTOM_CATEGORIES}.
@@ -45,7 +45,7 @@ export default function CategoriesSection({ custom, onChanged }: Props) {
       {custom.length > 0 && (
         <ul className="mt-3 flex flex-col gap-2">
           {custom.map((name) => (
-            <li key={name} className="rounded-2xl p-3 ring-1 ring-ink/10" data-testid="custom-category">
+            <li key={name} className="rounded-2xl p-3 ring-1 ring-line" data-testid="custom-category">
               {editing?.name === name && editing.kind === 'rename' ? (
                 <div className="flex gap-2">
                   <input
@@ -61,7 +61,7 @@ export default function CategoriesSection({ custom, onChanged }: Props) {
                     type="button"
                     data-testid="rename-category-save"
                     disabled={busy}
-                    className={`${small} bg-accent text-white ring-0`}
+                    className={`${small} bg-accent text-accent-on ring-0`}
                     onClick={() =>
                       void run(async () => {
                         await renameCategory(name, editing.value)
@@ -152,7 +152,7 @@ export default function CategoriesSection({ custom, onChanged }: Props) {
             type="button"
             data-testid="settings-add-category"
             disabled={busy || !newName.trim()}
-            className="min-h-12 rounded-2xl bg-accent px-4 font-semibold text-white disabled:bg-ink/10 disabled:text-ink/40"
+            className="min-h-12 rounded-2xl bg-accent px-4 font-semibold text-accent-on disabled:bg-ink/10 disabled:text-ink/40"
             onClick={() =>
               void run(async () => {
                 await addCategory(newName)

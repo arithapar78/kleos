@@ -29,7 +29,7 @@ export default function HelperNext({ onClose }: { onClose: () => void }) {
         ) : (
           <ol className="mt-2 flex flex-col gap-3" data-testid="tips">
             {tips.map((t, i) => (
-              <li key={t.id} className="rounded-2xl bg-surface p-4 ring-1 ring-ink/15" data-testid="tip">
+              <li key={t.id} className="rounded-2xl bg-surface p-4 ring-1 ring-line" data-testid="tip">
                 <p className="font-semibold">{i + 1}. {t.title}</p>
                 <p className="mt-1 text-sm text-ink/80">{t.why}</p>
               </li>
@@ -44,14 +44,14 @@ export default function HelperNext({ onClose }: { onClose: () => void }) {
         <p className="text-sm text-ink/70">{own !== undefined ? `You're in ${gradeLabel(own)}.` : 'Add your graduation year to see your grade.'} Plain advice, no school deadlines: check each school's own page for those.</p>
         <div className="mt-2 flex gap-2" role="group" aria-label="Grade">
           {([9, 10, 11, 12] as const).map((g) => (
-            <button key={g} type="button" aria-pressed={g === grade} onClick={() => setPicked(g)} data-testid={`timeline-grade-${g}`} className={`min-h-11 flex-1 rounded-xl text-sm font-semibold ring-1 ${g === grade ? 'bg-accent text-white ring-accent' : 'bg-surface ring-ink/15 active:bg-ink/5'}`}>
+            <button key={g} type="button" aria-pressed={g === grade} onClick={() => setPicked(g)} data-testid={`timeline-grade-${g}`} className={`min-h-11 flex-1 rounded-xl text-sm font-semibold ring-1 ${g === grade ? 'bg-accent text-accent-on ring-accent' : 'bg-surface ring-line active:bg-ink/5'}`}>
               {g}th
             </button>
           ))}
         </div>
         <ul className="mt-3 flex flex-col gap-2" data-testid="timeline-items">
           {TIMELINE[grade].map((item) => (
-            <li key={item.text} className="rounded-2xl bg-ink/[0.03] p-3 text-sm ring-1 ring-ink/10">
+            <li key={item.text} className="rounded-2xl bg-ink/[0.03] p-3 text-sm ring-1 ring-line">
               <span className="font-semibold">{item.when}: </span>
               {item.text}
             </li>

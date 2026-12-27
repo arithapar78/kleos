@@ -157,8 +157,8 @@ export default function ResumeCard({ achievements, categories, goal, onOpenSetti
   const row = 'flex min-h-11 w-full items-center gap-3 rounded-xl px-2 text-left text-sm active:bg-ink/5'
 
   return (
-    <section className="rounded-[var(--radius-sheet)] bg-surface p-5 shadow-card ring-1 ring-ink/5" data-testid="resume-card">
-      <p className="text-xs font-semibold uppercase tracking-widest text-accent-ink">Your résumé</p>
+    <section className="rounded-[var(--radius-sheet)] bg-surface p-5 shadow-card ring-1 ring-line" data-testid="resume-card">
+      <p className="label-mono text-accent-ink">Your résumé</p>
       <h2 className="mt-1 text-2xl font-extrabold tracking-tight" data-testid="resume-card-name">
         {name || 'Add your name below'}
       </h2>
@@ -172,7 +172,7 @@ export default function ResumeCard({ achievements, categories, goal, onOpenSetti
           data-testid="export-resume"
           disabled={empty}
           onClick={exportClicked}
-          className="min-h-14 w-full rounded-2xl bg-accent px-4 text-base font-bold text-white shadow-card disabled:opacity-40 active:scale-[0.98]"
+          className="min-h-14 w-full rounded-2xl bg-accent px-4 text-base font-bold text-accent-on shadow-card disabled:opacity-40 active:scale-[0.98]"
         >
           Export résumé
         </button>
@@ -183,7 +183,7 @@ export default function ResumeCard({ achievements, categories, goal, onOpenSetti
         )}
         {!empty &&
           (user === null ? (
-            <button type="button" data-testid="resume-polish-signin" onClick={onOpenSettings} className="min-h-12 w-full rounded-2xl px-4 text-sm font-semibold text-accent-ink ring-1 ring-ink/15 active:bg-ink/5">
+            <button type="button" data-testid="resume-polish-signin" onClick={onOpenSettings} className="min-h-12 w-full rounded-2xl px-4 text-sm font-semibold text-accent-ink ring-1 ring-line active:bg-ink/5">
               Sign in to polish with AI
             </button>
           ) : (
@@ -202,10 +202,10 @@ export default function ResumeCard({ achievements, categories, goal, onOpenSetti
           <div className="rounded-xl bg-accent/15 p-3 text-sm" role="alertdialog" aria-label="No contact details" data-testid="resume-contact-prompt">
             <p>Your résumé has no name or contact details yet.</p>
             <div className="mt-2 flex gap-2">
-              <button type="button" data-testid="resume-fill-details" onClick={() => { setAskContact(false); openDetails() }} className="min-h-11 flex-1 rounded-2xl bg-accent px-3 font-semibold text-white">
+              <button type="button" data-testid="resume-fill-details" onClick={() => { setAskContact(false); openDetails() }} className="min-h-11 flex-1 rounded-2xl bg-accent px-3 font-semibold text-accent-on">
                 Fill in details
               </button>
-              <button type="button" data-testid="resume-export-anyway" onClick={() => void exportResume()} className="min-h-11 flex-1 rounded-2xl px-3 font-semibold ring-1 ring-ink/15">
+              <button type="button" data-testid="resume-export-anyway" onClick={() => void exportResume()} className="min-h-11 flex-1 rounded-2xl px-3 font-semibold ring-1 ring-line">
                 Export anyway
               </button>
             </div>
@@ -266,7 +266,7 @@ export default function ResumeCard({ achievements, categories, goal, onOpenSetti
       </div>
 
       {!progress.complete && (
-        <div className="mt-4 rounded-2xl p-3 ring-1 ring-ink/10" data-testid="checklist">
+        <div className="mt-4 rounded-2xl p-3 ring-1 ring-line" data-testid="checklist">
           <p className="text-sm font-semibold">
             Profile checklist <span className="font-normal text-ink/60" data-testid="checklist-progress">{progress.done} of {progress.total} done</span>
           </p>

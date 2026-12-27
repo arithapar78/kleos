@@ -223,7 +223,7 @@ export default function ScoutView({
   return (
     <div className="flex flex-col gap-3" data-testid="scout-view">
       {messages.length === 0 && !busy && (
-        <div className="rounded-2xl bg-ink/[0.03] p-4 ring-1 ring-ink/10" data-testid="scout-intro">
+        <div className="rounded-2xl bg-ink/[0.03] p-4 ring-1 ring-line" data-testid="scout-intro">
           <p className="text-sm font-medium">Ask Scout about your record</p>
           <p className="mt-1 text-sm opacity-70">
             Scout can see your {achievements.length === 0 ? 'timeline' : `${achievements.length} saved achievement${achievements.length === 1 ? '' : 's'}`}
@@ -243,18 +243,18 @@ export default function ScoutView({
             data-testid={message.role === 'user' ? 'scout-mine' : 'scout-reply'}
             className={
               message.role === 'user'
-                ? 'ml-8 self-end rounded-2xl bg-accent px-4 py-3 text-sm text-white shadow-card'
-                : 'mr-8 self-start rounded-2xl bg-surface px-4 py-3 text-sm shadow-card ring-1 ring-ink/10'
+                ? 'ml-8 self-end rounded-2xl bg-accent px-4 py-3 text-sm text-accent-on shadow-card'
+                : 'mr-8 self-start rounded-2xl bg-surface px-4 py-3 text-sm shadow-card ring-1 ring-line'
             }
           >
             <p className="whitespace-pre-wrap">{message.text}</p>
             {message.attachmentName && (
-              <p className={`mt-1 text-xs ${message.role === 'user' ? 'text-white/70' : 'opacity-60'}`}>📎 {message.attachmentName}</p>
+              <p className={`mt-1 text-xs ${message.role === 'user' ? 'text-accent-on/70' : 'opacity-60'}`}>📎 {message.attachmentName}</p>
             )}
           </div>
         ))}
         {busy && (
-          <p className="mr-8 self-start rounded-2xl bg-surface px-4 py-3 text-sm opacity-70 shadow-card ring-1 ring-ink/10" data-testid="scout-thinking">
+          <p className="mr-8 self-start rounded-2xl bg-surface px-4 py-3 text-sm opacity-70 shadow-card ring-1 ring-line" data-testid="scout-thinking">
             Scout is thinking…
           </p>
         )}
@@ -264,7 +264,7 @@ export default function ScoutView({
       {/* A suggestion, not a saved thing. Nothing reaches the timeline until Save. */}
       {proposed && (
         <div className="rounded-2xl bg-accent/10 p-4 ring-1 ring-accent/25" data-testid="scout-proposed">
-          <p className="text-xs font-semibold uppercase tracking-wide text-accent-ink">Add this to your timeline?</p>
+          <p className="label-mono text-accent-ink">Add this to your timeline?</p>
           <p className="mt-2 text-sm font-medium" data-testid="proposed-title">{proposed.title}</p>
           <p className="text-sm opacity-70">
             {proposed.category} · {proposed.date || pickedDate || 'date needed'}
@@ -284,7 +284,7 @@ export default function ScoutView({
                 value={pickedDate}
                 max={todayISO()}
                 onChange={(e) => setPickedDate(e.target.value)}
-                className={`mt-1 w-full rounded-2xl bg-surface px-4 py-3 ring-2 ${pickedDate ? 'ring-ink/10' : 'ring-amber-500'}`}
+                className={`mt-1 w-full rounded-2xl bg-surface px-4 py-3 ring-2 ${pickedDate ? 'ring-line' : 'ring-amber-500'}`}
               />
             </div>
           )}
@@ -293,7 +293,7 @@ export default function ScoutView({
               type="button"
               data-testid="proposed-discard"
               onClick={() => void answerOffer(false)}
-              className="min-h-11 flex-1 rounded-2xl text-sm font-medium ring-1 ring-ink/15 transition-colors active:bg-ink/5"
+              className="min-h-11 flex-1 rounded-2xl text-sm font-medium ring-1 ring-line transition-colors active:bg-ink/5"
             >
               No thanks
             </button>
@@ -302,7 +302,7 @@ export default function ScoutView({
               data-testid="proposed-save"
               disabled={dateNeeded}
               onClick={() => void answerOffer(true)}
-              className="min-h-11 flex-1 rounded-2xl bg-accent text-sm font-semibold text-white shadow-card transition-transform active:scale-[0.98] disabled:bg-ink/10 disabled:text-ink/40 disabled:shadow-none"
+              className="min-h-11 flex-1 rounded-2xl bg-accent text-sm font-semibold text-accent-on shadow-card transition-transform active:scale-[0.98] disabled:bg-ink/10 disabled:text-ink/40 disabled:shadow-none"
             >
               {dateNeeded ? 'Pick a date first' : 'Save it'}
             </button>
@@ -313,7 +313,7 @@ export default function ScoutView({
       {/* An edit proposal, not a change. Nothing touches the timeline until Confirm. */}
       {editOffer?.changes && (
         <div className="rounded-2xl bg-accent/10 p-4 ring-1 ring-accent/25" data-testid="scout-changes">
-          <p className="text-xs font-semibold uppercase tracking-wide text-accent-ink">Change these?</p>
+          <p className="label-mono text-accent-ink">Change these?</p>
           <p className="mt-1 text-sm opacity-70">Nothing changes until you confirm. Untick any you don't want.</p>
           <div className="mt-2 flex flex-col gap-1.5">
             {editOffer.changes.map((change, i) => {
@@ -321,7 +321,7 @@ export default function ScoutView({
               return (
                 <label
                   key={`${change.achievementId}-${change.field}-${i}`}
-                  className="flex items-start gap-2.5 rounded-xl bg-surface/80 p-2.5 text-sm shadow-sm ring-1 ring-ink/10"
+                  className="flex items-start gap-2.5 rounded-xl bg-surface/80 p-2.5 text-sm shadow-sm ring-1 ring-line"
                 >
                   <input
                     type="checkbox"
@@ -350,7 +350,7 @@ export default function ScoutView({
               type="button"
               data-testid="changes-cancel"
               onClick={() => void cancelChanges()}
-              className="min-h-11 flex-1 rounded-2xl text-sm font-medium ring-1 ring-ink/15 transition-colors active:bg-ink/5"
+              className="min-h-11 flex-1 rounded-2xl text-sm font-medium ring-1 ring-line transition-colors active:bg-ink/5"
             >
               Cancel
             </button>
@@ -359,7 +359,7 @@ export default function ScoutView({
               data-testid="changes-confirm"
               disabled={busy}
               onClick={() => void confirmChanges()}
-              className="min-h-11 flex-1 rounded-2xl bg-accent text-sm font-semibold text-white shadow-card transition-transform active:scale-[0.98]"
+              className="min-h-11 flex-1 rounded-2xl bg-accent text-sm font-semibold text-accent-on shadow-card transition-transform active:scale-[0.98]"
             >
               Confirm
             </button>
@@ -369,7 +369,7 @@ export default function ScoutView({
 
       {/* A confirmed change can be put back, but only until the next one. */}
       {undoInfo && (
-        <div className="rounded-2xl bg-surface p-4 ring-1 ring-ink/10" data-testid="scout-undo">
+        <div className="rounded-2xl bg-surface p-4 ring-1 ring-line" data-testid="scout-undo">
           <p className="text-sm">
             Applied {undoInfo.applied.length} change{undoInfo.applied.length === 1 ? '' : 's'}. You can undo them.
           </p>
@@ -377,7 +377,7 @@ export default function ScoutView({
             type="button"
             data-testid="scout-undo-button"
             onClick={() => void undo()}
-            className="mt-3 min-h-11 w-full rounded-2xl bg-accent text-sm font-semibold text-white shadow-card transition-transform active:scale-[0.98]"
+            className="mt-3 min-h-11 w-full rounded-2xl bg-accent text-sm font-semibold text-accent-on shadow-card transition-transform active:scale-[0.98]"
           >
             Undo
           </button>
@@ -395,7 +395,7 @@ export default function ScoutView({
       {/* The composer. The file input is the browser's own, which is what
           gives an iPhone the Photo Library / Take Photo / Browse sheet and a
           computer its ordinary file dialog. */}
-      <div className="sticky bottom-20 rounded-2xl bg-surface p-3 shadow-float ring-1 ring-ink/10">
+      <div className="sticky bottom-20 rounded-2xl bg-surface p-3 shadow-float ring-1 ring-line">
         {file && (
           <div className="mb-2 flex items-center gap-2 rounded-xl bg-ink/[0.04] px-3 py-2 text-sm" data-testid="scout-attachment">
             <span className="flex-1 truncate">📎 {file.name}</span>
@@ -416,7 +416,7 @@ export default function ScoutView({
             aria-label="Attach a file"
             data-testid="scout-attach"
             onClick={() => fileInput.current?.click()}
-            className="min-h-11 min-w-11 rounded-2xl text-lg ring-1 ring-ink/10 transition-colors active:bg-ink/5"
+            className="min-h-11 min-w-11 rounded-2xl text-lg ring-1 ring-line transition-colors active:bg-ink/5"
           >
             📎
           </button>
@@ -434,7 +434,7 @@ export default function ScoutView({
             data-testid="scout-send"
             disabled={busy || (!draft.trim() && !file)}
             onClick={() => void send()}
-            className="min-h-11 rounded-2xl bg-accent px-4 text-sm font-semibold text-white shadow-card transition-transform active:scale-[0.98] disabled:bg-ink/10 disabled:text-ink/40 disabled:shadow-none"
+            className="min-h-11 rounded-2xl bg-accent px-4 text-sm font-semibold text-accent-on shadow-card transition-transform active:scale-[0.98] disabled:bg-ink/10 disabled:text-ink/40 disabled:shadow-none"
           >
             Send
           </button>
@@ -459,7 +459,7 @@ export default function ScoutView({
             <button
               type="button"
               onClick={() => setConfirmingClear(false)}
-              className="min-h-11 flex-1 rounded-2xl text-sm font-medium ring-1 ring-ink/15 transition-colors active:bg-ink/5"
+              className="min-h-11 flex-1 rounded-2xl text-sm font-medium ring-1 ring-line transition-colors active:bg-ink/5"
             >
               Keep it
             </button>

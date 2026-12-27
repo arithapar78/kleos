@@ -10,6 +10,8 @@ import { buildPdf } from '../lib/pdf'
 import { MAX_GOAL_LENGTH } from '../lib/types'
 import { shareOrDownload } from '../lib/share'
 import { formatBytes, getStorageUsage, type StorageUsage } from '../lib/storage'
+import BuddySection from './BuddySection'
+import { deleteMyBuddyRequests } from '../lib/buddyClient'
 import PrivacyLink from './PrivacyLink'
 import CategoriesSection from './CategoriesSection'
 import FamilySection from './FamilySection'
@@ -108,10 +110,14 @@ export default function SettingsSheet({ achievementCount, goal: savedGoal, custo
       setConfirmingDelete(false)
       setDeleteWord('')
       onDataChanged()
+      // Anything shared with a STEAM Buddy is on the server, so it goes too.
+      if (!(await deleteMyBuddyRequests())) {
+        return "Everything on this phone has been deleted. If you shared anything with a STEAM Buddy, we couldn't reach the server to delete that. Try again with a signal, or delete your account."
+      }
       return 'Everything has been deleted.'
     })
 
-  const button = 'min-h-12 w-full rounded-2xl px-4 py-3 text-left ring-1 ring-ink/10 transition-colors active:bg-ink/5 disabled:opacity-40'
+  const button = 'min-h-12 w-full rounded-2xl px-4 py-3 text-left ring-1 ring-line transition-colors active:bg-ink/5 disabled:opacity-40'
 
   return (
     <div className="animate-fade fixed inset-0 z-30 flex items-end bg-ink/40 backdrop-blur-sm" onClick={onClose}>
@@ -132,6 +138,8 @@ export default function SettingsSheet({ achievementCount, goal: savedGoal, custo
 
         <AccountSection />
 
+        <BuddySection />
+
         <FamilySection />
 
         <section className="mt-5">
@@ -142,7 +150,7 @@ export default function SettingsSheet({ achievementCount, goal: savedGoal, custo
         </section>
 
         <section className="mt-5">
-          <h3 className="text-xs font-semibold uppercase tracking-wide text-ink/45">Your data</h3>
+          <h3 className="label-mono">Your data</h3>
           <p className="mt-1 text-sm">
             {achievementCount} achievement{achievementCount === 1 ? '' : 's'} saved on this device
             {usage && `, using ${formatBytes(usage.usedBytes)}`}
@@ -159,7 +167,7 @@ export default function SettingsSheet({ achievementCount, goal: savedGoal, custo
         </section>
 
         <section className="mt-5">
-          <h3 className="text-xs font-semibold uppercase tracking-wide text-ink/45">Your goal</h3>
+          <h3 className="label-mono">Your goal</h3>
           <p className="mt-1 text-sm opacity-70">One sentence. The Ranked view uses it to sort your achievements and suggest what to do next.</p>
           <input
             aria-label="Goal"
@@ -167,9 +175,9 @@ export default function SettingsSheet({ achievementCount, goal: savedGoal, custo
             maxLength={MAX_GOAL_LENGTH}
             placeholder="get into a top engineering school"
             onChange={(e) => { setGoal(e.target.value); setGoalSaved(false) }}
-            className="mt-2 w-full rounded-2xl bg-ink/[0.04] px-4 py-3 ring-1 ring-ink/10"
+            className="mt-2 w-full rounded-2xl bg-ink/[0.04] px-4 py-3 ring-1 ring-line"
           />
-          <button type="button" onClick={() => void saveGoal()} className="mt-2 min-h-11 rounded-2xl bg-accent px-5 text-sm font-semibold text-white shadow-card transition-transform active:scale-[0.98]">
+          <button type="button" onClick={() => void saveGoal()} className="mt-2 min-h-11 rounded-2xl bg-accent px-5 text-sm font-semibold text-accent-on shadow-card transition-transform active:scale-[0.98]">
             {goalSaved ? 'Goal saved' : 'Save goal'}
           </button>
         </section>
@@ -177,7 +185,7 @@ export default function SettingsSheet({ achievementCount, goal: savedGoal, custo
         <CategoriesSection custom={customCategories} onChanged={onDataChanged} />
 
         <section className="mt-5">
-          <h3 className="text-xs font-semibold uppercase tracking-wide text-ink/45">AI</h3>
+          <h3 className="label-mono">AI</h3>
           <label className="mt-2 flex min-h-12 items-center justify-between gap-4">
             <span>
               <span className="font-medium">Always let AI read my photos</span>
@@ -255,11 +263,11 @@ export default function SettingsSheet({ achievementCount, goal: savedGoal, custo
                 aria-label="Type DELETE to confirm"
                 value={deleteWord}
                 onChange={(e) => setDeleteWord(e.target.value)}
-                className="mt-3 w-full rounded-2xl bg-ink/[0.04] px-4 py-3 ring-1 ring-ink/10"
+                className="mt-3 w-full rounded-2xl bg-ink/[0.04] px-4 py-3 ring-1 ring-line"
                 autoCapitalize="characters"
               />
               <div className="mt-3 flex gap-3">
-                <button type="button" className="min-h-12 flex-1 rounded-2xl font-medium ring-1 ring-ink/15 transition-colors active:bg-ink/5" onClick={() => { setConfirmingDelete(false); setDeleteWord('') }}>
+                <button type="button" className="min-h-12 flex-1 rounded-2xl font-medium ring-1 ring-line transition-colors active:bg-ink/5" onClick={() => { setConfirmingDelete(false); setDeleteWord('') }}>
                   Keep my data
                 </button>
                 <button
@@ -280,7 +288,7 @@ export default function SettingsSheet({ achievementCount, goal: savedGoal, custo
         </p>
         <p className="mt-2 text-center text-xs text-ink/40">Trophy Case {__APP_VERSION__}</p>
 
-        <button type="button" onClick={onClose} className="mt-5 min-h-12 w-full rounded-2xl bg-accent font-semibold text-white shadow-card transition-transform active:scale-[0.98]">
+        <button type="button" onClick={onClose} className="mt-5 min-h-12 w-full rounded-2xl bg-accent font-semibold text-accent-on shadow-card transition-transform active:scale-[0.98]">
           Done
         </button>
       </div>

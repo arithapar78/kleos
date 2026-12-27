@@ -109,7 +109,7 @@ function GradesStep({ draft, set, errors }: StepProps) {
 function TestBlock({ name, id, draft, set, errors, scores }: StepProps & { name: string; id: 'sat' | 'act' | 'psat'; scores: { key: string; label: string }[] }) {
   const status = getPath(draft, `${id}.status`)
   return (
-    <div className="flex flex-col gap-3 rounded-2xl bg-ink/[0.03] p-3 ring-1 ring-ink/10">
+    <div className="flex flex-col gap-3 rounded-2xl bg-ink/[0.03] p-3 ring-1 ring-line">
       <ChoiceGroup id={`${id}-status`} label={name} options={TEST_STATUS_OPTIONS} value={status} onChange={(v) => set(`${id}.status`, v)} error={errors[`${id}.status`]} />
       {status === 'taken' && (
         <div className="grid grid-cols-2 gap-3">
@@ -140,7 +140,7 @@ function TestsStep(props: StepProps) {
         <input type="checkbox" checked={optional === true} data-testid="helper-testOptionalPlan" onChange={(e) => set('testOptionalPlan', e.target.checked ? true : undefined)} className="h-6 w-6" />
         I plan to apply test-optional
       </label>
-      <details className="rounded-2xl bg-ink/[0.03] p-3 ring-1 ring-ink/10">
+      <details className="rounded-2xl bg-ink/[0.03] p-3 ring-1 ring-line">
         <summary className="min-h-11 cursor-pointer py-2 text-sm font-medium">International students (optional)</summary>
         <div className="mt-2 flex flex-col gap-3">
           <ChoiceGroup id="englishTest-kind" label="English test" options={ENGLISH_OPTIONS} value={getPath(draft, 'englishTest.kind')} onChange={(v) => set('englishTest.kind', v)} />
@@ -188,7 +188,7 @@ function InterestsStep({ draft, set, errors }: StepProps) {
             className={inputClass}
             placeholder={full ? 'That is three' : 'For example Biology'}
           />
-          <button type="button" onClick={() => add(typed)} disabled={full || !typed.trim()} data-testid="helper-major-add" className="min-h-11 shrink-0 rounded-xl bg-accent px-4 font-semibold text-white disabled:opacity-40">
+          <button type="button" onClick={() => add(typed)} disabled={full || !typed.trim()} data-testid="helper-major-add" className="min-h-11 shrink-0 rounded-xl bg-accent px-4 font-semibold text-accent-on disabled:opacity-40">
             Add
           </button>
         </div>
@@ -196,7 +196,7 @@ function InterestsStep({ draft, set, errors }: StepProps) {
       {matches.length > 0 && (
         <div className="-mt-2 flex flex-wrap gap-2" data-testid="helper-major-suggestions">
           {matches.map((m) => (
-            <button key={m} type="button" onClick={() => add(m)} className="min-h-11 rounded-full bg-surface px-4 text-sm ring-1 ring-ink/20 active:bg-ink/5">
+            <button key={m} type="button" onClick={() => add(m)} className="min-h-11 rounded-pill bg-surface px-4 text-sm ring-1 ring-line active:bg-ink/5">
               {m}
             </button>
           ))}
@@ -204,7 +204,7 @@ function InterestsStep({ draft, set, errors }: StepProps) {
       )}
       <div className="flex flex-wrap gap-2" data-testid="helper-majors">
         {majors.map((m) => (
-          <button key={m} type="button" aria-label={`Remove ${m}`} onClick={() => set('majors', majors.filter((x) => x !== m))} className="min-h-11 rounded-full bg-accent px-4 text-sm font-medium text-white">
+          <button key={m} type="button" aria-label={`Remove ${m}`} onClick={() => set('majors', majors.filter((x) => x !== m))} className="min-h-11 rounded-pill bg-accent px-4 text-sm font-medium text-accent-on">
             {m} ✕
           </button>
         ))}
@@ -226,7 +226,7 @@ function PreferencesStep({ draft, set, errors }: StepProps) {
           {quick.map((c) => {
             const on = countries.includes(c)
             return (
-              <button key={c} type="button" aria-pressed={on} onClick={() => set('preferredCountries', on ? countries.filter((x) => x !== c) : [...countries, c])} className={`min-h-11 rounded-full px-4 text-sm font-medium ring-1 ${on ? 'bg-accent text-white ring-accent' : 'bg-surface ring-ink/20'}`}>
+              <button key={c} type="button" aria-pressed={on} onClick={() => set('preferredCountries', on ? countries.filter((x) => x !== c) : [...countries, c])} className={`min-h-11 rounded-pill px-4 text-sm font-medium ring-1 ${on ? 'bg-accent text-accent-on ring-accent' : 'bg-surface ring-line'}`}>
                 {c}
               </button>
             )
@@ -275,7 +275,7 @@ function ReviewStep({ draft }: StepProps) {
       {lines.length === 0 ? (
         <p className="text-sm text-ink/70">You skipped everything, which is fine. Add what you know any time from Helper settings.</p>
       ) : (
-        <ul className="flex flex-col gap-1 rounded-2xl bg-ink/[0.03] p-3 text-sm ring-1 ring-ink/10">
+        <ul className="flex flex-col gap-1 rounded-2xl bg-ink/[0.03] p-3 text-sm ring-1 ring-line">
           {lines.map((l) => (
             <li key={l}>• {l}</li>
           ))}

@@ -14,7 +14,7 @@ export default function HelperAp({ onClose }: { onClose: () => void }) {
     <div className="flex flex-col gap-4" data-testid="helper-ap">
       <QuietButton onClick={onClose} testId="ap-back">Back</QuietButton>
       <h3 className="text-base font-semibold">AP planning</h3>
-      <p className="rounded-2xl bg-ink/[0.03] p-3 text-sm ring-1 ring-ink/10" data-testid="ap-counts">
+      <p className="rounded-2xl bg-ink/[0.03] p-3 text-sm ring-1 ring-line" data-testid="ap-counts">
         You have {counts.apTaken} AP course{counts.apTaken === 1 ? '' : 's'} taken and {counts.apPlanned} planned. Add or change them under Courses and AP scores.
       </p>
       {suggestions.map((s) => (
@@ -22,7 +22,7 @@ export default function HelperAp({ onClose }: { onClose: () => void }) {
           <h4 className="text-sm font-semibold">{s.major ? `For ${s.major}` : 'Common choices'}</h4>
           <ul className="mt-2 flex flex-col gap-2">
             {s.aps.map((a) => (
-              <li key={a.name} className="flex items-center justify-between gap-3 rounded-2xl bg-surface p-3 text-sm ring-1 ring-ink/15">
+              <li key={a.name} className="flex items-center justify-between gap-3 rounded-2xl bg-surface p-3 text-sm ring-1 ring-line">
                 <span>{a.name}</span>
                 {a.onYourList && <span className="text-xs font-semibold text-accent-ink">On your list</span>}
               </li>

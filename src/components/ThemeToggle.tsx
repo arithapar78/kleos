@@ -17,7 +17,7 @@ export default function ThemeToggle() {
         setTheme(next)
         setShown(next)
       }}
-      className="flex h-11 w-11 items-center justify-center rounded-full bg-surface text-ink/70 shadow-card ring-1 ring-ink/10 transition-colors active:bg-ink/5"
+      className="flex h-11 w-11 items-center justify-center rounded-pill bg-surface text-ink/70 shadow-card ring-1 ring-line transition-colors active:bg-ink/5"
     >
       {shown === 'dark' ? (
         // Sun: tap for light.

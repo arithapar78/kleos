@@ -44,7 +44,7 @@ export default function HeadshotPicker({ name, onChange }: Props) {
   }
 
   const initials = initialsOf(name)
-  const small = 'min-h-11 rounded-2xl px-4 text-sm font-semibold ring-1 ring-ink/15 active:bg-ink/5'
+  const small = 'min-h-11 rounded-2xl px-4 text-sm font-semibold ring-1 ring-line active:bg-ink/5'
 
   return (
     <div className="flex items-center gap-4" data-testid="headshot">

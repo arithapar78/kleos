@@ -28,10 +28,10 @@ export default function AgeCheck({ onAnswered }: Props) {
     onAnswered(result)
   }
 
-  const select = 'min-h-12 flex-1 rounded-2xl bg-surface px-3 ring-1 ring-ink/10'
+  const select = 'min-h-12 flex-1 rounded-2xl bg-surface px-3 ring-1 ring-line'
 
   return (
-    <div className="mt-3 rounded-2xl bg-ink/[0.03] p-4 ring-1 ring-ink/10" data-testid="age-check">
+    <div className="mt-3 rounded-2xl bg-ink/[0.03] p-4 ring-1 ring-line" data-testid="age-check">
       <p className="text-sm font-medium">When were you born?</p>
       <p className="text-sm opacity-70">Only used to check your age, then forgotten. It is never saved or sent anywhere.</p>
       <div className="mt-3 flex gap-2">
@@ -57,7 +57,7 @@ export default function AgeCheck({ onAnswered }: Props) {
         data-testid="age-continue"
         disabled={!month || !year}
         onClick={submit}
-        className="mt-3 min-h-11 w-full rounded-2xl bg-accent text-sm font-semibold text-white shadow-card transition-transform active:scale-[0.98] disabled:bg-ink/10 disabled:text-ink/40 disabled:shadow-none"
+        className="mt-3 min-h-11 w-full rounded-2xl bg-accent text-sm font-semibold text-accent-on shadow-card transition-transform active:scale-[0.98] disabled:bg-ink/10 disabled:text-ink/40 disabled:shadow-none"
       >
         Continue
       </button>

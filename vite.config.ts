@@ -10,6 +10,8 @@ import rankHandler from './api/rank.ts'
 import readPhotoHandler from './api/read-photo.ts'
 import recommendHandler from './api/recommend.ts'
 import scoutHandler from './api/scout.ts'
+import { buddyDispatch } from './server/buddyRoutes.ts'
+import { seedBuddySample } from './server/buddySample.ts'
 import summaryHandler from './api/summary.ts'
 import stripeCheckoutHandler from './api/stripe/checkout.ts'
 import stripePortalHandler from './api/stripe/portal.ts'
@@ -35,6 +37,7 @@ function localApi(mode: string): Plugin {
   } else if (env.ANTHROPIC_API_KEY) {
     process.env.ANTHROPIC_API_KEY = env.ANTHROPIC_API_KEY
   }
+  for (const [key, value] of Object.entries(env)) if (key.startsWith('BUDDY_')) process.env[key] ??= value
   const handlers = {
     '/api/read-photo': readPhotoHandler,
     '/api/rank': rankHandler,
@@ -47,6 +50,7 @@ function localApi(mode: string): Plugin {
     '/api/auth/google': googleSignIn,
     '/api/auth/dev': devSignIn,
     '/api/auth/signout': signOutRoute,
+    '/api/buddy': buddyDispatch, // On Vercel: api/buddy/[action].ts.
     '/api/stripe/checkout': stripeCheckoutHandler,
     '/api/stripe/portal': stripePortalHandler,
     '/api/stripe/webhook': stripeWebhookHandler,
@@ -58,7 +62,7 @@ function localApi(mode: string): Plugin {
       })
     }
   }
-  return { name: 'trophy-case-local-api', configureServer: attach, configurePreviewServer: attach }
+  return { name: 'trophy-case-local-api', configureServer: (server) => { attach(server); void seedBuddySample() }, configurePreviewServer: attach }
 }
 
 export default defineConfig(({ mode }) => ({
@@ -80,13 +84,13 @@ export default defineConfig(({ mode }) => ({
     // and the manifest is what lets the phone install it to the Home Screen.
     VitePWA({
       registerType: 'autoUpdate',
-      includeAssets: ['icon.svg', 'apple-touch-icon.png'],
+      includeAssets: ['favicon.png', 'apple-touch-icon.png'],
       manifest: {
         name: 'Trophy Case',
         short_name: 'Trophy Case',
         description: 'Snap a photo. Save the win. Everything stays on your phone.',
-        theme_color: '#f4f5f7',
-        background_color: '#f4f5f7',
+        theme_color: '#e8ebf3',
+        background_color: '#e8ebf3',
         display: 'standalone',
         start_url: base,
         scope: base,
@@ -97,7 +101,7 @@ export default defineConfig(({ mode }) => ({
         ],
       },
       workbox: {
-        globPatterns: ['**/*.{js,css,html,svg,png}'],
+        globPatterns: ['**/*.{js,css,html,svg,png,woff2}'],
       },
     }),
   ],

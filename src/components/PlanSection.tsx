@@ -36,11 +36,11 @@ export default function PlanSection({ billing }: { billing: BillingConfig | unde
 
   const isPro = user.plan === 'pro'
   const button =
-    'min-h-12 w-full rounded-2xl px-4 py-3 text-left ring-1 ring-ink/10 transition-colors active:bg-ink/5 disabled:opacity-40'
+    'min-h-12 w-full rounded-2xl px-4 py-3 text-left ring-1 ring-line transition-colors active:bg-ink/5 disabled:opacity-40'
 
   return (
     <section className="mt-5" data-testid="plan-section">
-      <h3 className="text-xs font-semibold uppercase tracking-wide text-ink/45">Plan</h3>
+      <h3 className="label-mono">Plan</h3>
 
       {/* Just back from Stripe, before its message has reached our server. */}
       {confirmingUpgrade && !isPro && (
@@ -60,7 +60,7 @@ export default function PlanSection({ billing }: { billing: BillingConfig | unde
       </p>
 
       {!isPro && (
-        <div className="mt-3 rounded-2xl bg-ink/[0.03] p-4 ring-1 ring-ink/10">
+        <div className="mt-3 rounded-2xl bg-ink/[0.03] p-4 ring-1 ring-line">
           <p className="text-sm font-medium">Trophy Case Pro, {billing.priceText}</p>
           <p className="mt-1 text-sm opacity-70">
             {PRO_USES_PER_WINDOW} AI uses every 5 hours instead of {FREE_USES_PER_WINDOW}. Cancel any time. Your achievements
@@ -76,7 +76,7 @@ export default function PlanSection({ billing }: { billing: BillingConfig | unde
             data-testid="upgrade"
             disabled={busy}
             onClick={() => void run(startUpgrade)}
-            className="mt-3 min-h-11 w-full rounded-2xl bg-accent text-sm font-semibold text-white shadow-card transition-transform active:scale-[0.98] disabled:bg-ink/10 disabled:text-ink/40 disabled:shadow-none"
+            className="mt-3 min-h-11 w-full rounded-2xl bg-accent text-sm font-semibold text-accent-on shadow-card transition-transform active:scale-[0.98] disabled:bg-ink/10 disabled:text-ink/40 disabled:shadow-none"
           >
             {busy ? 'One moment…' : 'Upgrade to Pro'}
           </button>

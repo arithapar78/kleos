@@ -1200,3 +1200,56 @@ Open the live site on the iPhone: four tabs fit; Ranked is inside Scout; the pop
 4. **Optional context.** I propose to ask only the state you live in, and **not** ask first-generation, legacy or citizenship in this phase, since nothing here uses them and the app holds a teenager's data. Add them later with a feature that uses them. Or do you want them asked now?
 5. **Credits.** Proposed costs: 3 for the college-list explanation, 3 for "improve next", 1 for a transcript read, 1 for an essay message. Free users get 50 a month today. OK, or different?
 6. **The estimate formula's numbers** (the ×1.6, ×0.4 and so on) are my judgment, not research, and I have no outcome data to check them. I think that is acceptable for a beta that says so, but it is a real limit: it should not be sold as "AI predicts your chances". Your call.
+
+---
+
+## Phase 21: STEAM Buddy pilot, and a new look
+
+Asked for on 2026-12-27: build the "STEAM Buddy" version that TYE wanted to see, give the app EcoPrompt's look, and use the new logo. **Status: built and tested. The pilot is switched off on the live site until people and permissions are ready.**
+
+### What this phase does not do
+
+No automatic matching, live video, group sessions, chat, payments, $100 tier, photos in reviews, or anyone under 13. No new library. `api/` goes from 11 to 12 functions, which is the free plan's limit.
+
+### Feature 43: A new look
+
+- [ ] 43.1 The new logo (gold trophy and laurels on navy) is the app icon, the Home Screen icon, the header mark and the picture on the hello card.
+- [ ] 43.2 The layout follows EcoPrompt: the Recursive typeface, leaf corners (round top-left and bottom-right), solid bordered cards, heavy tight titles, small mono labels, and a filled active tab. The colours are the logo's navy, gold and cream, in light and dark mode.
+- [ ] 43.3 The picture and web page made on the Me tab use the same colours. The résumé PDF is unchanged.
+- [ ] 43.4 Nothing saved is touched. The what's-new card says so once.
+
+### Feature 44: Ask a STEAM Buddy (student)
+
+- [ ] 44.1 Shown at the top of the Helper tab only when the pilot is on and the signed-in account is an invited student. Everyone else still sees mentor review as "coming soon".
+- [ ] 44.2 The student picks one interest, a grade (7 to 12), up to 5 achievements, and writes one question (300 characters).
+- [ ] 44.3 They can edit the shared copy of each title and description. The saved achievement never changes.
+- [ ] 44.4 A preview shows exactly what will be sent and warns about names, schools and towns. Nothing leaves the phone until Send.
+- [ ] 44.5 Sent: interest, grade, question, and each achievement's title, category, year and description. Never: photos, email, name, school or organisation, role, result, exact date, location.
+- [ ] 44.6 One request at a time. The student sees where it is, and can delete it or report a problem at any time.
+
+### Feature 45: Match, write, approve
+
+- [ ] 45.1 Admin and buddy screens open from Settings and show only for those roles. Roles come from environment variables on the server.
+- [ ] 45.2 The admin picks a buddy by hand, from those whose interests match, and can move a request to another buddy until it is written.
+- [ ] 45.3 The buddy sees only requests given to them, never the student's email or account id, and fills in three boxes: what stands out, what is missing, one next step.
+- [ ] 45.4 The admin reads every review and approves it or sends it back with a note. Nobody can approve a review they wrote.
+- [ ] 45.5 The student sees the review only after approval, with the buddy's first name and interest.
+
+### Feature 46: Safety
+
+- [ ] 46.1 13 and over: hidden in an under-13 profile and refused by the server.
+- [ ] 46.2 The server refuses emails, phone numbers, links and usernames in every box, in both directions.
+- [ ] 46.3 The server checks the role on every call. Someone else's request answers 404.
+- [ ] 46.4 Requests expire 90 days after they were sent. "Delete my account" and "Delete everything" remove them from the server.
+- [ ] 46.5 PRIVACY.md and privacy.html say plainly what is stored and who reads it.
+
+### Phase 21 tests
+
+- [x] T21.1 Unit: the stored record has none of the never-send fields, even when a phone sends them.
+- [x] T21.2 Unit: a student cannot read or touch another's request; a buddy cannot read an unassigned one.
+- [x] T21.3 Unit: an unapproved review never reaches the student; a buddy who is also an admin cannot approve their own.
+- [x] T21.4 Unit: contact details are refused by the server; ordinary sentences with numbers are not.
+- [x] T21.5 Unit: under-13 profiles, uninvited accounts and a switched-off pilot are refused.
+- [x] T21.6 Unit: deleting the account removes every request and review; 90-day expiry; an update never brings back a deleted request.
+- [x] T21.7 E2E: ask, assign, send back, review, approve, read, delete, in one run.
+- [x] T21.8 E2E: with the pilot off, nothing about it shows.

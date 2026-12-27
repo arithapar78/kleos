@@ -65,7 +65,7 @@ export default function HelperCourses({ onClose, onOpenSettings }: { onClose: ()
 
       <HelperTranscript onOpenSettings={onOpenSettings} />
 
-      <div className="flex flex-col gap-3 rounded-2xl bg-ink/[0.03] p-3 ring-1 ring-ink/10">
+      <div className="flex flex-col gap-3 rounded-2xl bg-ink/[0.03] p-3 ring-1 ring-line">
         <TextInput id="course-name" label="Course name" placeholder="AP Biology" value={form.name} onChange={(v) => setForm({ ...form, name: v })} error={errors.name} />
         <ChoiceGroup id="course-grade" label="Which grade" options={GRADE_OPTIONS} value={form.gradeYear} onChange={(v) => setForm({ ...form, gradeYear: v })} error={errors.gradeYear} />
         <ChoiceGroup id="course-level" label="Level" options={LEVEL_OPTIONS} value={form.level} onChange={(v) => setForm({ ...form, level: v, apScore: v === 'ap' ? form.apScore : undefined })} error={errors.level} />
@@ -85,7 +85,7 @@ export default function HelperCourses({ onClose, onOpenSettings }: { onClose: ()
       <ul className="flex flex-col gap-2" data-testid="helper-course-list">
         {courses.length === 0 && <li className="text-sm text-ink/60">No courses yet.</li>}
         {courses.map((c) => (
-          <li key={c.id} className="flex items-center gap-2 rounded-2xl bg-surface p-2 pl-4 ring-1 ring-ink/15" data-testid="helper-course">
+          <li key={c.id} className="flex items-center gap-2 rounded-2xl bg-surface p-2 pl-4 ring-1 ring-line" data-testid="helper-course">
             <button type="button" onClick={() => startEdit(c)} className="min-h-11 flex-1 text-left">
               <span className="font-medium">{c.name}</span>
               <span className="block text-xs text-ink/60">
@@ -94,7 +94,7 @@ export default function HelperCourses({ onClose, onOpenSettings }: { onClose: ()
                 {c.apScore !== undefined ? ` · AP score ${c.apScore}` : ''}
               </span>
             </button>
-            <button type="button" aria-label={`Remove ${c.name}`} onClick={() => void removeCourse(c.id)} className="flex h-11 w-11 items-center justify-center rounded-full text-ink/60 active:bg-ink/10">
+            <button type="button" aria-label={`Remove ${c.name}`} onClick={() => void removeCourse(c.id)} className="flex h-11 w-11 items-center justify-center rounded-pill text-ink/60 active:bg-ink/10">
               ✕
             </button>
           </li>

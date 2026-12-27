@@ -44,6 +44,8 @@ export interface ServerConfig {
   billing: BillingConfig
   // Phase 20. Missing on an older server, which counts as off.
   helperPaywall?: { enabled: boolean }
+  // Phase 21, the same: missing counts as off.
+  buddy?: { enabled: boolean }
 }
 
 const TOKEN_KEY = 'trophy-case.session'
