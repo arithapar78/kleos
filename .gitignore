@@ -20,3 +20,8 @@ coverage
 *.log
 dist-pro
 dist-buddy
+
+# This repo is public: no spreadsheets, decks or screenshots of private things
+*.xlsx
+*.pptx
+*.heic

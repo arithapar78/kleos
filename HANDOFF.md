@@ -48,15 +48,15 @@ Trophy Case is a phone-first web app. A student (13 to 18) or a parent photograp
 | 2. Install from a URL (PWA), offline, backup zip and restore, delete everything, storage meter | Done, phone-checked | `cee56a6`, Vercel hosting `43f4bd3` |
 | 3. AI photo read, off by default, per-photo button plus Settings switch, MOCK mode, 10 per 5 h counted on the device | Done, phone-checked | `9adc340`, fix `4df0d83` |
 | 4. Goal, Ranked view, recommendations, export as PDF (hand-built) and text | Done, phone-checked | `b05a89a` |
-| 5. Accounts (identity only), server-side limit | Done and live | `82cdf4c`, docs `23a0f3b` |
-| 5b. Close buttons, design pass, Node 22 pin | Done | `1d1edfa`, `b129f2c`, `52f2370` |
-| 6. Pro plan, $10/month via Stripe | Built and tested, **switched off in Phase 7**, not phone-checked, Stripe keys not set | `ad3d9f3` (requirements), `83ae645` (code) |
-| 7. No AI limit, and Scout the goal chatbot | Pushed, **not phone-checked** | `522774d`, ranking fix `4fefbb3` |
-| 8. Privacy policy page, 13+ age check | Pushed, Google sign-in being published, **not phone-checked** | `83ef870` |
-| 9. Categories: broad starter list plus your own | Pushed, **not phone-checked** | `95ed9c0` |
+| 5. Accounts (identity only), server-side limit | Done and live | `b94c43a`, docs `2c37f0c` |
+| 5b. Close buttons, design pass, Node 22 pin | Done | `4fe7396`, `918858a`, `7fc1561` |
+| 6. Pro plan, $10/month via Stripe | Built and tested, **switched off in Phase 7**, not phone-checked, Stripe keys not set | `0dc7abf` (requirements), `d3b681f` (code) |
+| 7. No AI limit, and Scout the goal chatbot | Pushed, **not phone-checked** | `640d8ff`, ranking fix `8b76f42` |
+| 8. Privacy policy page, 13+ age check | Pushed, Google sign-in being published, **not phone-checked** | `c1afc0b` |
+| 9. Categories: broad starter list plus your own | Pushed, **not phone-checked** | `1778367` |
 | 10. The Me tab: AI summary, profile card, save as image, everything on one page | Built and tested, **not pushed, not phone-checked** | see Phase 10 below |
-| 11. Scout suggests edits, confirm before anything changes, Undo | Built and tested, **committed locally, not pushed, not phone-checked** | `3ad166c` |
-| 12. Hello card: welcome with optional name, what's new after an update, reopen from Settings | Built and tested, **not pushed, not phone-checked** | `d93245f`, `4d19195` |
+| 11. Scout suggests edits, confirm before anything changes, Undo | Built and tested, **committed locally, not pushed, not phone-checked** | `a3b375d` |
+| 12. Hello card: welcome with optional name, what's new after an update, reopen from Settings | Built and tested, **not pushed, not phone-checked** | `5302a1e`, `02d7a10` |
 | 18. Headshot, résumé details, résumé PDF (2 pages max) | Built and tested, **committed locally, not pushed, not phone-checked** | see Phase 18 below |
 | 20. High School Helper (beta): steps (a) tabs, (b) plan popup, (c) college data, (d) intake done; Phase 20 built through step (f): see the Phase 20 section for what it does and what is left | Done, pushed and phone-checked | see Phase 20 below |
 | 21. STEAM Buddy pilot, new look and logo | Built and tested, pilot **switched off** until people and permissions are ready, **not phone-checked** | see Phase 21 below |
@@ -99,7 +99,7 @@ Client, partly done:
 - `src/components/AchievementSheet.tsx`: takes `onOpenSettings`, no longer counts uses, auto-run only when signed in.
 - `src/components/RankedView.tsx`: reads `useAccount()`; signed out shows a sign-in box (`data-testid="ranked-signin"`); limit text from server numbers.
 
-### Finished (commit `82cdf4c` on `main`, version 2.4.0)
+### Finished (commit `b94c43a` on `main`, version 2.4.0)
 
 Everything listed above, plus the client half that was missing:
 
@@ -125,7 +125,7 @@ Tests: **77 unit** (11 files) and **30 Playwright** at iPhone size, all passing 
 
 ## Phase 6: Pro plan. Built, waiting on Stripe keys and a phone check
 
-Requirements agreed first and written into REQUIREMENTS.md (Features 12 and 13, tests T6.1 to T6.6) in commit `ad3d9f3`. Code in `83ae645`, version 2.5.0.
+Requirements agreed first and written into REQUIREMENTS.md (Features 12 and 13, tests T6.1 to T6.6) in commit `0dc7abf`. Code in `d3b681f`, version 2.5.0.
 
 ### Decisions
 
@@ -164,7 +164,7 @@ Requirements agreed first and written into REQUIREMENTS.md (Features 12 and 13, 
 
 ## Phase 7: no AI limit, and Scout. Built, needs push and phone check
 
-Commit `522774d`, version 2.6.0. Requirements are Features 14 to 16 and tests T7.1 to T7.8 in REQUIREMENTS.md.
+Commit `640d8ff`, version 2.6.0. Requirements are Features 14 to 16 and tests T7.1 to T7.8 in REQUIREMENTS.md.
 
 ### Decisions (Vishal, in chat)
 
@@ -202,7 +202,7 @@ Commit `522774d`, version 2.6.0. Requirements are Features 14 to 16 and tests T7
 
 ## Phase 8: privacy page and age check. Built, needs push and phone check
 
-Commit `83ef870`, version 2.7.0. Requirements are Features 17 and 18, tests T8.1 to T8.4.
+Commit `c1afc0b`, version 2.7.0. Requirements are Features 17 and 18, tests T8.1 to T8.4.
 
 - `privacy.html` at the repo root is a second Vite page (`build.rollupOptions.input` in `vite.config.ts`), plain HTML styled by `src/index.css`, precached so it opens offline. Contact: ariquery@gmail.com (Vishal's choice). **Keep it and PRIVACY.md saying the same thing.**
 - `src/lib/ageGate.ts` + `src/components/AgeCheck.tsx`: birth month and year, asked before any sign-in button, only when signed out. Neutral wording (Vishal agreed, following FTC guidance, instead of a 13+ checkbox). Counts as 13 from the start of the birth month. The date is dropped; localStorage keeps `trophy-case.age-check` = `passed` / `under13`. Under 13 blocks sign-in only.
@@ -238,9 +238,9 @@ Version 2.9.0. Requirements are Feature 21 (21.8 and 21.9 added when Vishal chos
 - Not in backups: the summary. It can be rewritten with one tap; say if it should travel.
 - 182 unit, 63 e2e. The first push failed on Vercel's 12-function limit (gotcha 10); fixed in the follow-up commit.
 
-## Phase 11 (agreed 2026-09-23, built 2026-10-03 in `3ad166c`)
+## Phase 11 (agreed 2026-09-23, built 2026-10-03 in `a3b375d`)
 
-- **11 Scout edits:** a `<changes>` block of proposed field changes referring to achievements by prompt number (not id; see the ranking fix), a confirm card with per-change ticks, Undo, max 50, validation, skip if edited since. Now built and green: **209 unit tests and 67 e2e tests pass** (the count includes the separate welcome-card race-fix commit `4d19195`, which turned 2 hello.spec.ts tests green), and `npm run build` is clean.
+- **11 Scout edits:** a `<changes>` block of proposed field changes referring to achievements by prompt number (not id; see the ranking fix), a confirm card with per-change ticks, Undo, max 50, validation, skip if edited since. Now built and green: **209 unit tests and 67 e2e tests pass** (the count includes the separate welcome-card race-fix commit `02d7a10`, which turned 2 hello.spec.ts tests green), and `npm run build` is clean.
 - Scout answers a change request with a list of proposed changes (which achievement, which field, the old value, the new one). They show as a card and each one can be unticked — nothing reaches the timeline until Confirm is tapped, and Cancel leaves everything as it was. After confirming, Undo puts back exactly what changed, until the next confirmed change.
 - Scout can change the text fields and the category. It cannot delete an achievement, touch photos, or add more than 50 changes at once. Every new value goes through the same validation as the form; a change that would fail it is dropped and the card says so. If an achievement was edited between the suggestion and Confirm, that change is skipped rather than overwriting the newer text, and the card says so. MOCK mode proposes a sample change, so the flow works without a key.
 
@@ -256,7 +256,7 @@ Backup file-only (assumed yes); one goal at a time (assumed yes); extra categori
 
 ## Phase 12 notes
 
-- Built before Phase 11 at Vishal's request (commits `d93245f`, and the welcome-card race fix `4d19195`). Phase 11 is now built too; what is left for both is Ari's work — push to Vercel and the phone checks — not code.
+- Built before Phase 11 at Vishal's request (commits `5302a1e`, and the welcome-card race fix `02d7a10`). Phase 11 is now built too; what is left for both is Ari's work — push to Vercel and the phone checks — not code.
 - To announce a future update: edit `WHATS_NEW` in `src/lib/welcome.ts` and **give it a new id**. The new id is what makes the card appear again on every device. Same id means nobody sees the change.
 - The e2e helper `openFreshApp` closes the card by default; pass `{ keepHello: true }` to test it.
 - Ideas raised and parked (see "Later" in REQUIREMENTS.md): public portfolios and an Explore page. Not agreed; privacy and legal questions first.

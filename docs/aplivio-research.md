@@ -46,7 +46,7 @@ Profile, My Schools, Application Intelligence, Scholarships & deadlines.
 
 ## Questions Aplivio asks, in order
 
-*Added after Ari's 13 screenshots of `aplivio.com/onboarding` (taken 2026-12-06, 8:31 to 8:32 PM). They are in the repo root as `Screenshot 2026-12-06 at 8.3x.xx PM.heic`.* The page shows a progress bar ("Step n of 11", later "of 12") and **one short screen per group**, mostly tap-to-choose cards, with Back and Continue. Continue stays greyed out until the screen is answered.
+*Added after Ari's 13 screenshots of `aplivio.com/onboarding` (taken 2026-12-06, 8:31 to 8:32 PM). They are kept off GitHub because this repo is public.* The page shows a progress bar ("Step n of 11", later "of 12") and **one short screen per group**, mostly tap-to-choose cards, with Back and Continue. Continue stays greyed out until the screen is answered.
 
 | Step | Screen | What it asks (exact options) |
 |---|---|---|
