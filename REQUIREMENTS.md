@@ -1281,6 +1281,7 @@ No payments (the plans are described, nothing is charged), no live video, no gro
 - [ ] 49.2 The student can change the interests and grade before searching. Only the interests, grade and saved colleges are sent. Never achievements, name, school or scores.
 - [ ] 49.3 The server matches against approved buddies: most shared interests first, then nearest grade at or above the student's. A buddy with 5 active students is skipped.
 - [ ] 49.4 College buddies are matched only from colleges the student saved in the college survey.
+- [ ] 49.5 (Asked for 2026-12-28) A blank to fill in under the interest buttons, for anything not on the list, like "Debate". Same blank on the enroll form, so buddies can say it too. Up to 5 interests in all, 30 characters each, no contact details. "Debate" also matches "Speech and debate" (whole words). The buddy only ever sees their own wording, never what the student typed.
 
 ### Feature 50: Three plans
 

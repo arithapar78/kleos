@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { BuddyError, CheckRow, InterestPicker, boxClass, cardClass, mainButton, quietButton, useBuddyAction } from './BuddyParts'
 import { ChoiceGroup } from './HelperFields'
+import { addTypedInterests } from '../lib/buddyInterests'
 import { enrollAsBuddy, useCollegeNames } from '../lib/buddyClient'
 import { BUDDY_LIMITS, BUDDY_MENTOR_GRADES, type BuddyApplication, type BuddyKind } from '../lib/buddyTypes'
 import { validateBuddyApplication } from '../lib/validation'
@@ -21,6 +22,7 @@ export default function BuddyEnroll({ profile, onDone }: { profile?: BuddyApplic
   const [collegeId, setCollegeId] = useState(profile?.collegeId)
   const [query, setQuery] = useState('')
   const [interests, setInterests] = useState<string[]>(profile?.interests ?? [])
+  const [typed, setTyped] = useState('')
   const [about, setAbout] = useState(profile?.about ?? '')
   const [agrees, setAgrees] = useState(false)
   const [adultOrParentOk, setAdultOrParentOk] = useState(false)
@@ -31,7 +33,10 @@ export default function BuddyEnroll({ profile, onDone }: { profile?: BuddyApplic
   const hits = wanted.length < 2 ? [] : colleges.filter((c) => c.name.toLowerCase().includes(wanted)).slice(0, SHOWN)
 
   function send() {
-    const form = { firstName, kind, grade: Number(grade) || undefined, collegeId, interests, about, agrees, adultOrParentOk }
+    const all = addTypedInterests(interests, typed)
+    setInterests(all)
+    setTyped('')
+    const form = { firstName, kind, grade: Number(grade) || undefined, collegeId, interests: all, about, agrees, adultOrParentOk }
     if (!kind) return setError('Say if you are in high school or college.')
     const checked = validateBuddyApplication(form)
     if (!checked.ok) return setError(checked.error)
@@ -76,7 +81,7 @@ export default function BuddyEnroll({ profile, onDone }: { profile?: BuddyApplic
       )}
       <fieldset>
         <legend className="mb-2 text-sm font-medium">What are you into? (up to 5)</legend>
-        <InterestPicker picked={interests} onChange={setInterests} />
+        <InterestPicker picked={interests} onChange={setInterests} typed={typed} onTyped={setTyped} blankLabel="I'm also into…" />
       </fieldset>
       <label className="flex flex-col gap-1 text-sm font-medium">
         About you

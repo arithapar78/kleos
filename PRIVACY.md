@@ -123,7 +123,7 @@ The transcript read (`api/read-photo.ts`, `mode: "transcript"`): the photo (shru
 
 **The only place words about an achievement are stored on the server or read by another person.** It is off unless `BUDDY_PILOT_ENABLED=1` and an admin email is set.
 
-- **Looking for a buddy:** `src/lib/buddyScout.ts` reads the achievements, goal, résumé headline and year, majors and saved colleges **on the phone**. No AI. Only the interests, grade and saved college ids are sent, and the server does not keep them unless a chat starts.
+- **Looking for a buddy:** `src/lib/buddyScout.ts` reads the achievements, goal, résumé headline and year, majors and saved colleges **on the phone**. No AI. Only the interests (picked or typed in), grade and saved college ids are sent, and the server does not keep them unless a chat starts.
 - **Stored** (Redis): `buddy-thread:<id>` (both account ids, buddy's first name and college id, shared interests, grade, ended or reported), `buddy-messages:<id>` (text, any shared achievement's title, category, year and description, status, the admin's note), `buddy-profiles` (an enrolled buddy's first name, grade or college id, interests, bio, status), sets of chat ids, and `buddyPlan` on the user.
 - **Never sent:** photos, names, the organisation or school field, role, result, exact date, scores, location. The server builds its records from named fields only, so anything extra is dropped.
 - **Who sees it:** admins read every message before delivery and see both emails. A buddy never gets the student's email, name or account id. Nobody can approve a message in a chat they are in, or their own application.

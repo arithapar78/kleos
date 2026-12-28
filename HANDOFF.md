@@ -413,3 +413,4 @@ Requirements: REQUIREMENTS.md Phase 22. It replaces Phase 21's ask-and-review fl
 - **Also new:** `terms.html`, `CrashScreen.tsx`, link preview (`share.png`), security headers in `vercel.json`.
 - **Vercel still at 12 of 12 functions.**
 - **Left:** phone check; rename the app to Kleos on Google's sign-in screen (Google Auth Platform, Branding); a lawyer's look at terms, privacy and the parent permission; a custom domain; trademark check on the name.
+- **3.1.0, typed-in interests (49.5):** `src/lib/buddyInterests.ts` turns typed words into picks and decides what counts as the same interest, for the phone and the server. The rules on what may be typed are in `validation.ts`.

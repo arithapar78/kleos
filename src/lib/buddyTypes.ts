@@ -12,7 +12,7 @@ export const MAX_BUDDY_COLLEGES = 30
 export const MAX_ACTIVE_STUDENTS = 5
 // Stops one person filling an adult's queue.
 export const MAX_WAITING_MESSAGES = 5
-export const BUDDY_LIMITS = { message: 600, title: 120, category: 30, description: 500, about: 300, note: 300, firstName: 30 } as const
+export const BUDDY_LIMITS = { message: 600, title: 120, category: 30, description: 500, about: 300, note: 300, firstName: 30, interest: 30 } as const
 
 // school: a high school student. college: a student at a college.
 export type BuddyKind = 'school' | 'college'

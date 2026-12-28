@@ -31,7 +31,6 @@ import {
 } from './helperTypes.js'
 import {
   BUDDY_GRADES,
-  BUDDY_INTERESTS,
   BUDDY_LIMITS,
   BUDDY_MENTOR_GRADES,
   MAX_BUDDY_COLLEGES,
@@ -42,6 +41,7 @@ import {
   type BuddyItem,
   type BuddySearch,
 } from './buddyTypes.js'
+import { addTypedInterests } from './buddyInterests.js'
 import {
   FALLBACK_CATEGORY,
   MAX_CATEGORY_LENGTH,
@@ -614,8 +614,18 @@ function buddyText(raw: unknown, max: number): string | undefined {
   return text.length <= max ? text : undefined
 }
 
-function buddyInterests(raw: unknown): string[] {
-  return BUDDY_INTERESTS.filter((i) => Array.isArray(raw) && raw.includes(i))
+// The buttons, plus anything they typed in themselves.
+function validateBuddyInterests(raw: unknown): BuddyResult<string[]> {
+  const typed = (Array.isArray(raw) ? raw : []).filter((i): i is string => typeof i === 'string')
+  const interests = addTypedInterests([], typed.join(','))
+  if (interests.length === 0) return { ok: false, error: 'Pick or type at least one interest.' }
+  if (interests.length > MAX_BUDDY_INTERESTS) return { ok: false, error: `Pick up to ${MAX_BUDDY_INTERESTS} interests. Tap one to take it off.` }
+  for (const i of interests) {
+    if (i.length > BUDDY_LIMITS.interest) return { ok: false, error: `Keep each interest under ${BUDDY_LIMITS.interest} characters, like "Debate".` }
+    if (hasContactDetails(i)) return { ok: false, error: `An interest ${NO_CONTACT}` }
+    if (!/\p{L}/u.test(i) || !/^[\p{L}\p{N} &'’+#/.-]+$/u.test(i)) return { ok: false, error: `"${i}" doesn't look like an interest. Use a word or two, like "Debate".` }
+  }
+  return { ok: true, value: interests }
 }
 
 const isCollegeId = (id: unknown): id is string => typeof id === 'string' && /^[\w:-]{1,60}$/.test(id)
@@ -626,9 +636,9 @@ const isCollegeId = (id: unknown): id is string => typeof id === 'string' && /^[
 
 export function validateBuddySearch(raw: unknown): BuddyResult<BuddySearch> {
   const input = asRecord(raw)
-  const interests = buddyInterests(input.interests)
-  if (interests.length === 0) return { ok: false, error: 'Pick at least one interest.' }
-  if (interests.length > MAX_BUDDY_INTERESTS) return { ok: false, error: `Pick up to ${MAX_BUDDY_INTERESTS} interests.` }
+  const picked = validateBuddyInterests(input.interests)
+  if (!picked.ok) return picked
+  const interests = picked.value
   const grade = BUDDY_GRADES.find((g) => g === input.grade)
   if (!grade) return { ok: false, error: 'Pick your grade.' }
   const colleges = Array.isArray(input.colleges) ? input.colleges.filter(isCollegeId).slice(0, MAX_BUDDY_COLLEGES) : []
@@ -678,9 +688,9 @@ export function validateBuddyApplication(raw: unknown): BuddyResult<BuddyApplica
   const firstName = buddyText(input.firstName, BUDDY_LIMITS.firstName)
   // One word: a surname is never shown to students.
   if (!firstName || /[\s\d]/.test(firstName) || hasContactDetails(firstName)) return { ok: false, error: 'Write your first name only.' }
-  const interests = buddyInterests(input.interests)
-  if (interests.length === 0) return { ok: false, error: 'Pick at least one interest.' }
-  if (interests.length > MAX_BUDDY_INTERESTS) return { ok: false, error: `Pick up to ${MAX_BUDDY_INTERESTS} interests.` }
+  const picked = validateBuddyInterests(input.interests)
+  if (!picked.ok) return picked
+  const interests = picked.value
   const about = buddyText(input.about, BUDDY_LIMITS.about)
   if (!about) return { ok: false, error: `Write a sentence or two about yourself (up to ${BUDDY_LIMITS.about} characters).` }
   if (hasContactDetails(about)) return { ok: false, error: `Your bio ${NO_CONTACT}` }

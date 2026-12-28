@@ -2,6 +2,7 @@
 // on every call. The phone is never trusted about a plan, a role or a match.
 
 import { randomUUID } from 'node:crypto'
+import { sharedInterests } from '../src/lib/buddyInterests.js'
 import {
   BUDDY_LIMITS, BUDDY_PLANS, MAX_ACTIVE_STUDENTS, MAX_WAITING_MESSAGES, planAllows,
   type AdminThreadView, type BuddyKind, type BuddyMatch, type BuddyMessageView, type BuddyPlan, type BuddySearch, type BuddyState, type BuddyThreadView,
@@ -29,7 +30,7 @@ const planOf = (user: User): BuddyPlan => user.buddyPlan ?? 'free'
 // Best first: most interests in common, then the closest grade that is not
 // below the student's. Same score: the one who enrolled first.
 export function rankBuddies(search: BuddySearch, buddies: BuddyProfile[], kind: BuddyKind): BuddyProfile[] {
-  const shared = (b: BuddyProfile) => b.interests.filter((i) => search.interests.includes(i)).length
+  const shared = (b: BuddyProfile) => sharedInterests(b.interests, search.interests).length
   const gap = (b: BuddyProfile) => {
     if (b.grade === undefined) return 0
     return b.grade >= search.grade ? b.grade - search.grade : 10 + search.grade - b.grade
@@ -54,7 +55,7 @@ export async function findMatches(store: Store, user: User, search: BuddySearch)
     return [{
       ...(planAllows(planOf(user), kind) && { buddyId: best.userId }),
       firstName: best.firstName, kind, grade: best.grade, collegeId: best.collegeId, about: best.about,
-      shared: best.interests.filter((i) => search.interests.includes(i)),
+      shared: sharedInterests(best.interests, search.interests),
     }]
   })
 }
@@ -157,7 +158,7 @@ export async function runBuddyAction(store: Store, user: User, action: string, r
     if (open) return no(409, 'You already have a buddy of this kind. End that chat first.')
     const thread: BuddyThread = {
       id: randomUUID(), studentId: user.id, buddyId: buddy.userId, buddyName: buddy.firstName, kind: buddy.kind, collegeId: buddy.collegeId,
-      interests: buddy.interests.filter((i) => search.interests.includes(i)), grade: search.grade, createdAt: Date.now(), closed: false,
+      interests: sharedInterests(buddy.interests, search.interests), grade: search.grade, createdAt: Date.now(), closed: false,
     }
     await store.putBuddyThread(thread)
     await store.putBuddyMessage(thread.id, { id: randomUUID(), from: 'student', text: message, ...(items.length > 0 && { items }), at: Date.now(), status: 'waiting' })

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { BuddyError, InterestPicker, WhoTheyAre, cardClass, mainButton, quietButton, useBuddyAction } from './BuddyParts'
 import { ChoiceGroup } from './HelperFields'
+import { addTypedInterests } from '../lib/buddyInterests'
 import { findBuddies } from '../lib/buddyClient'
 import { scoutForBuddy, type ScoutReading } from '../lib/buddyScout'
 import { BUDDY_GRADES, BUDDY_PLAN_INFO, planAllows, type BuddyKind, type BuddyMatch, type BuddyPlan, type BuddySearch } from '../lib/buddyTypes'
@@ -11,6 +12,7 @@ import { validateBuddySearch } from '../lib/validation'
 export default function BuddyFind({ plan, taken, onStart }: { plan: BuddyPlan; taken: BuddyKind[]; onStart: (match: BuddyMatch, search: BuddySearch) => void }) {
   const [reading, setReading] = useState<ScoutReading>()
   const [interests, setInterests] = useState<string[]>([])
+  const [typed, setTyped] = useState('')
   const [grade, setGrade] = useState<string>()
   const [found, setFound] = useState<{ matches: BuddyMatch[]; search: BuddySearch }>()
   const { busy, error, setError, run } = useBuddyAction()
@@ -28,7 +30,10 @@ export default function BuddyFind({ plan, taken, onStart }: { plan: BuddyPlan; t
   if (!reading) return <p className="text-ink/70" role="status">Scout is looking through your achievements…</p>
 
   function search() {
-    const checked = validateBuddySearch({ interests, grade: Number(grade), colleges: reading?.colleges })
+    const all = addTypedInterests(interests, typed)
+    setInterests(all)
+    setTyped('')
+    const checked = validateBuddySearch({ interests: all, grade: Number(grade), colleges: reading?.colleges })
     if (!checked.ok) return setError(checked.error)
     void run(async () => setFound({ matches: await findBuddies(checked.value), search: checked.value }))
   }
@@ -74,7 +79,7 @@ export default function BuddyFind({ plan, taken, onStart }: { plan: BuddyPlan; t
       </section>
       <fieldset>
         <legend className="mb-2 text-sm font-medium">Look for someone into</legend>
-        <InterestPicker picked={interests} onChange={setInterests} />
+        <InterestPicker picked={interests} onChange={setInterests} typed={typed} onTyped={setTyped} blankLabel="I also want a buddy who's into…" />
       </fieldset>
       <ChoiceGroup id="buddy-grade" label="Your grade" options={BUDDY_GRADES.map((g) => ({ value: String(g), label: String(g) }))} value={grade} onChange={setGrade} />
       <p className="text-sm text-ink/70">

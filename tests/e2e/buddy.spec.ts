@@ -39,6 +39,7 @@ test('T22.7 enroll, approve, match, plan, connect, DM both ways, delete', async 
   await page.getByTestId('helper-enroll-kind-school').click()
   await page.getByTestId('helper-enroll-grade-11').click()
   await page.getByTestId('interest-Robotics').click()
+  await page.getByTestId('interest-typed').fill('speech and debate') // not tapping Add still counts
   await page.getByTestId('enroll-about').fill('I write code for our robot and love teaching it.')
   await page.getByTestId('enroll-agrees').check()
   await page.getByTestId('enroll-send').click()
@@ -66,8 +67,15 @@ test('T22.7 enroll, approve, match, plan, connect, DM both ways, delete', async 
   await page.getByTestId('look-for-buddy').click()
   await expect(page.getByTestId('scout-finds')).toContainText('Robotics: Robotics regional at Dallin')
   await page.getByTestId('helper-buddy-grade-9').click()
+  // Something not on the list: add it, take it off, type it again.
+  await page.getByTestId('interest-typed').fill('chess, debate')
+  await page.getByTestId('interest-add').click()
+  await expect(page.getByTestId('interest-Debate')).toHaveAttribute('aria-pressed', 'true')
+  await page.getByTestId('interest-Chess').click()
+  await expect(page.getByTestId('interest-Chess')).toHaveCount(0)
   await shot(page, 'find')
   await page.getByTestId('buddy-search').click()
+  await expect(page.getByTestId('match-school')).toContainText('Robotics, Speech and debate')
   await expect(page.getByTestId('match-school')).toContainText('Ana')
   await expect(page.getByTestId('match-locked')).toContainText('$20/month')
   await expect(page.getByTestId('match-start')).toHaveCount(0)

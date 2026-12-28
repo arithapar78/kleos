@@ -10,6 +10,7 @@ import { buddyDispatch } from '../../server/buddyRoutes'
 import { memoryStore, type Store } from '../../server/store'
 import { setStoreForTests } from '../../server/storeInstance'
 import { toBuddyItem } from '../../src/lib/buddyClient'
+import { addTypedInterests, interestsMatch } from '../../src/lib/buddyInterests'
 import { readForBuddy, type ScoutSources } from '../../src/lib/buddyScout'
 import type { BuddyMatch, BuddyPlan, BuddyState } from '../../src/lib/buddyTypes'
 import { hasContactDetails, validateBuddyApplication, validateBuddyConnect } from '../../src/lib/validation'
@@ -148,6 +149,38 @@ describe('T22.2 matching', () => {
     expect((await call('sam', 'match', SEARCH)).body.matches).toEqual([])
     await plan('sam', 'buddy')
     expect((await connect('sam', 'ana')).status).toBe(409)
+  })
+})
+
+describe('T22.9 interests they type in', () => {
+  it('turns typed words into picks, without doubles', () => {
+    expect(addTypedInterests(['Math'], ' debate,  chess   club, ROBOTICS, math,, Debate')).toEqual(['Math', 'Debate', 'Chess club', 'Robotics'])
+    expect(addTypedInterests(['Math'], '  ')).toEqual(['Math'])
+  })
+
+  it('matches whole words, however they were put', () => {
+    expect(interestsMatch('Debate', 'speech and DEBATE')).toBe(true)
+    expect(interestsMatch('Speech & debate', 'Debate')).toBe(true)
+    expect(interestsMatch('Art', 'Martial arts')).toBe(false)
+    expect(interestsMatch('C', 'C++')).toBe(false)
+    expect(interestsMatch('&', 'Debate')).toBe(false)
+  })
+
+  it('finds a buddy by a typed interest, and the buddy sees only their own words', async () => {
+    await join('ana', { interests: ['Speech and debate'] })
+    await join('leo')
+    const search = { ...SEARCH, interests: ['debate'] }
+    expect((await call('sam', 'match', search)).body.matches).toMatchObject([{ firstName: 'ana', shared: ['Speech and debate'] }])
+    await plan('sam', 'buddy')
+    expect((await connect('sam', 'ana', search)).status).toBe(200)
+    expect((await call('ana', 'me')).body.threads[0].interests).toEqual(['Speech and debate'])
+  })
+
+  it('refuses contact details, essays, symbols and more than 5', async () => {
+    for (const interests of [['@sam_builds'], ['sam@mail.com'], ['617-555-0142'], ['x'.repeat(31)], ['<b>hi</b>'], ['123'], ['a', 'b', 'c', 'd', 'e', 'f'], [], 'Debate', [7]]) {
+      expect((await call('sam', 'match', { ...SEARCH, interests })).status, String(interests)).toBe(400)
+      expect((await call('ana', 'enroll', { ...FORM, interests })).status, String(interests)).toBe(400)
+    }
   })
 })
 
@@ -318,7 +351,7 @@ describe('T22.5 contact details and strangers', () => {
   it('checks the forms', () => {
     const ask = { ...SEARCH, buddyId: 'x', message: 'Hi', items: [ITEM] }
     expect(validateBuddyConnect(ask).ok).toBe(true)
-    for (const bad of [{ items: Array(6).fill(ITEM) }, { message: 'x'.repeat(601) }, { message: ' ' }, { interests: ['Hacking'] }, { grade: 6 }]) expect(validateBuddyConnect({ ...ask, ...bad }).ok).toBe(false)
+    for (const bad of [{ items: Array(6).fill(ITEM) }, { message: 'x'.repeat(601) }, { message: ' ' }, { interests: ['@hacker'] }, { grade: 6 }]) expect(validateBuddyConnect({ ...ask, ...bad }).ok).toBe(false)
     expect(validateBuddyApplication(FORM).ok).toBe(true)
     for (const bad of [{ firstName: 'Ana Smith' }, { firstName: '' }, { grade: 8 }, { kind: 'college' }, { kind: 'college', collegeId: 'a b' }, { interests: [] }, { about: '' }, { agrees: false }, { adultOrParentOk: false }]) expect(validateBuddyApplication({ ...FORM, ...bad }).ok, JSON.stringify(bad)).toBe(false)
   })
