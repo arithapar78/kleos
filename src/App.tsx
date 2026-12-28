@@ -8,6 +8,7 @@ import PhotoPromptCard from './components/PhotoPromptCard'
 import HelloCard from './components/HelloCard'
 import PhotoViewer from './components/PhotoViewer'
 import MeView from './components/MeView'
+import BuddiesView from './components/BuddiesView'
 import HelperView from './components/HelperView'
 import ScoutTab from './components/ScoutTab'
 import SettingsSheet from './components/SettingsSheet'
@@ -26,15 +27,6 @@ import { getName, loadHello, markWhatsNewSeen, setName, type HelloKind } from '.
 import { STARTER_CATEGORIES, type AchievementWithPhotos } from './lib/types'
 
 const STARTER = new Set<string>(STARTER_CATEGORIES)
-
-// "Achievements" is a long word and "Me" a short one, so the four tabs do not
-// get equal widths: this keeps every label whole on a phone-width screen.
-const TAB_WIDTH: Record<NudgeView, string> = {
-  timeline: 'flex-[1.5]',
-  scout: 'flex-[0.85]',
-  me: 'flex-[0.65]',
-  helper: 'flex-[1.2]',
-}
 
 export default function App() {
   const [rows, setRows] = useState<AchievementWithPhotos[]>()
@@ -221,7 +213,7 @@ export default function App() {
         <div className="flex items-center gap-2.5">
           <img src="/logo-mark.png" alt="" width="36" height="36" className="h-9 w-9 rounded-xl" />
           <div>
-            <h1 className="text-xl leading-tight"><span className="text-accent-ink">Trophy</span> Case</h1>
+            <h1 className="text-xl leading-tight">Kleos</h1>
             {caseLabel && (
               <button
                 type="button"
@@ -253,20 +245,22 @@ export default function App() {
       {showPhotoPrompt && <PhotoPromptCard onAdded={() => answerPhotoPrompt(true)} onLater={() => answerPhotoPrompt(false)} />}
 
       <div className="mb-4 flex rounded-2xl bg-surface-2 p-1" role="tablist" aria-label="View">
-        {(['timeline', 'scout', 'me', 'helper'] as const).map((v) => (
+        {(['timeline', 'scout', 'me', 'helper', 'buddies'] as const).map((v) => (
           <button
             key={v}
             type="button"
             role="tab"
             aria-selected={view === v}
             onClick={() => setView(v)}
-            className={`${TAB_WIDTH[v]} flex min-h-10 min-w-0 items-center justify-center gap-1 rounded-xl px-0.5 text-[12px] font-bold transition-colors ${
+            // flex-auto: each tab is as wide as its word plus an equal share of
+            // what is left, so all five stay whole on a small phone.
+            className={`flex min-h-11 flex-auto flex-col items-center justify-center gap-0.5 rounded-xl px-1 text-[11.5px] leading-none font-bold transition-colors ${
               view === v ? 'bg-accent text-accent-on' : 'text-ink/70'
             }`}
           >
-            {v === 'timeline' ? 'Achievements' : v === 'scout' ? 'Scout' : v === 'me' ? 'Me' : 'Helper'}
+            {v === 'timeline' ? 'Achievements' : v === 'scout' ? 'Scout' : v === 'me' ? 'Me' : v === 'helper' ? 'Helper' : 'Buddies'}
             {v === 'helper' && (
-              <span className={`rounded-[4px] px-1 text-[9px] font-bold uppercase leading-4 ${view === v ? 'bg-accent-on/15 text-accent-on' : 'bg-accent/15 text-accent-ink'}`}>Beta</span>
+              <span className={`rounded-[3px] px-1 text-[8px] font-bold uppercase leading-3 ${view === v ? 'bg-accent-on/15 text-accent-on' : 'bg-accent/15 text-accent-ink'}`}>Beta</span>
             )}
           </button>
         ))}
@@ -294,6 +288,7 @@ export default function App() {
           />
         )}
         {view === 'helper' && <HelperView onOpenSettings={() => setSettingsOpen(true)} />}
+        {view === 'buddies' && <BuddiesView onOpenSettings={() => setSettingsOpen(true)} />}
         {view === 'me' && (
           <MeView
             rows={allRows}
@@ -330,10 +325,13 @@ export default function App() {
         ))}
       </main>
 
-      <CameraButton
-        onPhoto={(file) => setSheet({ kind: 'add', firstPhoto: file })}
-        onAddWithoutPhoto={() => setSheet({ kind: 'add' })}
-      />
+      {/* Not on Buddies: it would sit on top of the message box. */}
+      {view !== 'buddies' && (
+        <CameraButton
+          onPhoto={(file) => setSheet({ kind: 'add', firstPhoto: file })}
+          onAddWithoutPhoto={() => setSheet({ kind: 'add' })}
+        />
+      )}
 
       {nudgeVisible(nudgeAt, Date.now(), view) && !sheet && (
         <ResumeNudge

@@ -14,7 +14,7 @@ export function achievementLines(a: Achievement): string[] {
 }
 
 export function buildTextExport(achievements: Achievement[], goal: string, now: Date = new Date()): string {
-  const out: string[] = ['TROPHY CASE', `Exported ${formatDate(now.toISOString().slice(0, 10))}`]
+  const out: string[] = ['KLEOS', `Exported ${formatDate(now.toISOString().slice(0, 10))}`]
   if (goal) out.push('', `Goal: ${goal}`)
   out.push('', `${achievements.length} achievement${achievements.length === 1 ? '' : 's'}`, '')
   for (const a of achievements) {
@@ -24,5 +24,5 @@ export function buildTextExport(achievements: Achievement[], goal: string, now: 
 }
 
 export function exportFileName(extension: 'txt' | 'pdf', now: Date = new Date()): string {
-  return `trophy-case-${now.toISOString().slice(0, 10)}.${extension}`
+  return `kleos-${now.toISOString().slice(0, 10)}.${extension}`
 }

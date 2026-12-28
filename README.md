@@ -1,4 +1,6 @@
-# Trophy Case
+# Kleos
+
+*Kleos (KLEH-os) is Greek for the glory you earn by what you do. The app was called Trophy Case until December 2026, which is why the repo, the web address and the storage names still are.*
 
 Snap a photo. Save the win. Build your timeline. Everything stays on your phone.
 
@@ -8,7 +10,7 @@ A phone-first app for recording achievements the moment they happen, a medal, a 
 
 By the time a student sits down to write college applications, they have to remember years of activities, awards and projects. Most of it is gone: the certificate went in a drawer, the photo is buried in a camera roll, the trophy is in a box somewhere.
 
-Trophy Case makes saving an achievement take under 10 seconds: point the camera at the thing, type a title, tap a category, done.
+Kleos makes saving an achievement take under 10 seconds: point the camera at the thing, type a title, tap a category, done.
 
 ## Who it is for
 
@@ -17,7 +19,7 @@ Trophy Case makes saving an achievement take under 10 seconds: point the camera 
 
 ## The one rule
 
-**Your data stays on your device.** There is no account and no server holding your achievements. The app is a web page your phone downloads once and then runs by itself, keeping everything in the phone's own storage. The only thing that ever leaves the phone is what you choose to send to the AI, and AI is off until you turn it on.
+**Your data stays on your device.** No server holds your achievements. The app is a web page your phone downloads once and then runs by itself, keeping everything in the phone's own storage. Only two things ever leave the phone: what you choose to send to the AI, which is off until you turn it on, and what you write in a STEAM Buddies chat.
 
 ## What it will do, phase by phase
 
@@ -139,7 +141,7 @@ Two one-time setup jobs in Vercel:
    nothing needs copying by hand. Without it, the live site says accounts are
    not set up and sign-in is refused rather than silently forgetting people.
 2. **Google sign-in.** At https://console.cloud.google.com make a project, fill
-   in the OAuth consent screen (External, app name Trophy Case), then
+   in the OAuth consent screen (External, app name Kleos), then
    **Credentials**, **Create Credentials**, **OAuth client ID**, **Web
    application**. Authorized JavaScript origins: the live site address,
    `http://localhost:5173` and `http://localhost:4173`. Authorized redirect
@@ -196,7 +198,7 @@ Setting it up, once, by an adult (Stripe needs a real legal identity):
 1. Make an account at https://dashboard.stripe.com/register. You do **not**
    need to activate it for live payments yet. A new account comes with a
    sandbox, which is a practice mode with fake cards and no real money.
-2. In the sandbox, **Product catalog**, add a product, `Trophy Case Pro`,
+2. In the sandbox, **Product catalog**, add a product, `Kleos Pro`,
    $10 USD, recurring monthly. Copy the **Price ID** (`price_...`).
 3. **API keys**, copy the **secret key** (`sk_test_...` in the sandbox).
 4. **Webhooks**, create an endpoint at `<the live site>/api/stripe/webhook`

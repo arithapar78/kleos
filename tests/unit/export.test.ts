@@ -32,8 +32,8 @@ describe('text export', () => {
   })
 
   it('names the file by date', () => {
-    expect(exportFileName('txt', now)).toBe('trophy-case-2026-09-21.txt')
-    expect(exportFileName('pdf', now)).toBe('trophy-case-2026-09-21.pdf')
+    expect(exportFileName('txt', now)).toBe('kleos-2026-09-21.txt')
+    expect(exportFileName('pdf', now)).toBe('kleos-2026-09-21.pdf')
   })
 })
 

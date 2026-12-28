@@ -38,7 +38,7 @@ export function wrapLines(text: string, maxWidth: number, measure: (s: string) =
 }
 
 export function profileCardFileName(now: Date = new Date()): string {
-  return `trophy-case-profile-${now.toISOString().slice(0, 10)}.png`
+  return `kleos-profile-${now.toISOString().slice(0, 10)}.png`
 }
 
 export interface CardData {
@@ -90,7 +90,7 @@ export function drawProfileCard(data: CardData): Promise<Blob> {
   ctx.fillRect(0, 0, CARD_WIDTH, 300)
   ctx.fillStyle = ACCENT
   ctx.font = font(600, 34)
-  ctx.fillText('TROPHY CASE', pad, 90)
+  ctx.fillText('KLEOS', pad, 90)
   ctx.fillStyle = PANEL_INK
   ctx.font = font(800, 76)
   ctx.fillText('Who I am', pad, 170)
@@ -188,7 +188,7 @@ export function drawProfileCard(data: CardData): Promise<Blob> {
 
   ctx.fillStyle = MUTED
   ctx.font = font(500, 26)
-  ctx.fillText('Made with Trophy Case', pad, CARD_HEIGHT - 56)
+  ctx.fillText('Made with Kleos', pad, CARD_HEIGHT - 56)
 
   return new Promise((resolve, reject) => {
     canvas.toBlob((blob) => (blob ? resolve(blob) : reject(new Error("Couldn't make the picture."))), 'image/png')

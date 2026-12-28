@@ -200,6 +200,6 @@ describe('the picture layout', () => {
   })
 
   it('names the file by date', () => {
-    expect(profileCardFileName(new Date(Date.UTC(2026, 8, 23, 12)))).toBe('trophy-case-profile-2026-09-23.png')
+    expect(profileCardFileName(new Date(Date.UTC(2026, 8, 23, 12)))).toBe('kleos-profile-2026-09-23.png')
   })
 })

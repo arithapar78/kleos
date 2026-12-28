@@ -1,21 +1,31 @@
-// Phase 21: talking to the STEAM Buddy function. Every call answers with
+// Talking to the STEAM Buddies function (Phase 22). Every call answers with
 // the caller's fresh state, so the screens never have to guess.
 
-import { useEffect, useSyncExternalStore } from 'react'
+import { useEffect, useState, useSyncExternalStore } from 'react'
 import { AccountError, authHeaders, fetchConfig, getToken, useAccount } from './account'
+import { loadColleges } from './colleges'
 import type { AchievementWithPhotos } from './types'
-import { BUDDY_LIMITS, type BuddyAsk, type BuddyItem, type BuddyReview, type BuddyState } from './buddyTypes'
+import { BUDDY_LIMITS, type BuddyApplication, type BuddyConnect, type BuddyItem, type BuddyMatch, type BuddyPlan, type BuddySearch, type BuddyState } from './buddyTypes'
 import { profileHeaders } from './family'
 
-let state: BuddyState | undefined
+// loading: still asking. off: not open on this server, or no signal yet.
+export type BuddyStatus = 'loading' | 'off' | 'ready'
+interface Snapshot {
+  status: BuddyStatus
+  state?: BuddyState
+}
+
+let current: Snapshot = { status: 'loading' }
 const listeners = new Set<() => void>()
 
-function emit(next: BuddyState | undefined) {
-  state = next
+function emit(next: Snapshot) {
+  current = next
   for (const l of listeners) l()
 }
 
-async function post(action: string, body: unknown = {}): Promise<BuddyState> {
+type Answer = BuddyState & { ok?: boolean; message?: string; matches?: BuddyMatch[] }
+
+async function post(action: string, body: unknown = {}): Promise<Answer> {
   let response: Response
   try {
     response = await fetch(`/api/buddy/${action}`, {
@@ -26,66 +36,104 @@ async function post(action: string, body: unknown = {}): Promise<BuddyState> {
   } catch {
     throw new AccountError("Couldn't reach the server. Check your signal and try again.")
   }
-  let answer: (BuddyState & { ok?: boolean; message?: string }) | undefined
-  try {
-    answer = (await response.json()) as typeof answer
-  } catch {
-    answer = undefined
-  }
+  const answer = (await response.json().catch(() => undefined)) as Answer | undefined
   if (!response.ok || !answer?.ok) throw new AccountError(answer?.message ?? 'Something went wrong. Try again.')
-  const { roles, mine, inbox, admin, mentors } = answer
-  return { roles, mine, inbox, admin, mentors }
+  return answer
 }
 
-async function change(action: string, body: unknown): Promise<void> {
-  emit(await post(action, body))
+async function change(action: string, body: unknown = {}): Promise<Answer> {
+  const answer = await post(action, body)
+  emit({ status: 'ready', state: answer })
+  return answer
 }
 
-export const sendBuddyAsk = (ask: BuddyAsk) => change('send', ask)
-export const deleteBuddyRequest = (id: string) => change('delete', { id })
-export const reportBuddyRequest = (id: string) => change('report', { id })
-export const assignBuddy = (id: string, buddyEmail: string) => change('assign', { id, buddyEmail })
-export const writeBuddyReview = (id: string, review: BuddyReview) => change('review', { id, ...review })
-export const releaseBuddyReview = (id: string) => change('release', { id })
-export const sendBackBuddyReview = (id: string, note: string) => change('send-back', { id, note })
+export const findBuddies = async (search: BuddySearch): Promise<BuddyMatch[]> => (await change('match', search)).matches ?? []
+export const connectBuddy = (ask: BuddyConnect) => change('connect', ask)
+export const sendBuddyMessage = (id: string, text: string) => change('message', { id, text })
+export const closeBuddyChat = (id: string) => change('close', { id })
+export const deleteBuddyChat = (id: string) => change('delete', { id })
+export const reportBuddyChat = (id: string) => change('report', { id })
+export const enrollAsBuddy = (form: Partial<BuddyApplication> & { agrees: boolean; adultOrParentOk: boolean }) => change('enroll', form)
+export const pauseBuddy = (paused: boolean) => change('pause', { paused })
+export const stopBeingBuddy = () => change('leave')
+export const answerApplication = (userId: string, approve: boolean) => change('admin-profile', { userId, approve })
+export const setBuddyPlan = (email: string, plan: BuddyPlan, parentOk: boolean) => change('admin-plan', { email, plan, parentOk })
+export const answerMessage = (id: string, messageId: string, approve: boolean, note = '') => change('admin-message', { id, messageId, approve, note })
 
 // For "Delete everything". true when there is nothing left on the server.
-export async function deleteMyBuddyRequests(): Promise<boolean> {
+export async function deleteMyBuddyData(): Promise<boolean> {
   if (!getToken()) return true
   try {
-    await change('delete-mine', {})
+    await post('delete-mine')
     return true
   } catch {
     return false
   }
 }
 
-// The signed-in person's STEAM Buddy state, or undefined when the pilot is
-// off, they are signed out, or they are not part of it.
-export function useBuddy(allowed = true): BuddyState | undefined {
+const REFRESH_MS = 30_000
+
+// Asks when the tab opens, then every 30 seconds while it is on screen, so
+// new messages turn up. Nothing runs in the background.
+export function useBuddy(allowed: boolean): Snapshot {
   const { user } = useAccount()
   const email = user?.email
   useEffect(() => {
-    if (!allowed || !email) {
-      emit(undefined)
-      return
-    }
+    if (user === undefined) return // Not known yet who is signed in.
     let alive = true
-    fetchConfig()
-      .then((c) => (c.buddy?.enabled ? post('me') : undefined))
-      .then((s) => alive && emit(s?.roles.length ? s : undefined))
-      .catch(() => undefined) // No signal: keep whatever is on screen.
+    const ask = async () => {
+      try {
+        const open = Boolean((await fetchConfig()).buddy?.enabled)
+        const state = open && email && allowed ? await post('me') : undefined
+        if (alive) emit({ status: open ? 'ready' : 'off', state })
+      } catch {
+        if (alive && current.status === 'loading') emit({ status: 'off' }) // No signal.
+      }
+    }
+    if (!email) emit({ status: 'loading' })
+    void ask()
+    const timer = setInterval(() => {
+      if (email && allowed && document.visibilityState === 'visible') void ask()
+    }, REFRESH_MS)
     return () => {
       alive = false
+      clearInterval(timer)
     }
-  }, [allowed, email])
+  }, [allowed, email, user === undefined])
   return useSyncExternalStore(
     (l) => {
       listeners.add(l)
       return () => listeners.delete(l)
     },
-    () => state,
+    () => current,
   )
+}
+
+export interface CollegeName {
+  id: string
+  name: string
+}
+
+// The built-in colleges as id and name, loaded only when a screen needs them.
+export function useCollegeNames(wanted: boolean): CollegeName[] {
+  const [names, setNames] = useState<CollegeName[]>([])
+  useEffect(() => {
+    if (!wanted) return
+    let alive = true
+    loadColleges().then(
+      (d) => alive && setNames([...d.us.map((c) => ({ id: c.id, name: `${c.name}, ${c.state}` })), ...d.uk, ...d.worldLinks].map(({ id, name }) => ({ id, name }))),
+      () => undefined,
+    )
+    return () => {
+      alive = false
+    }
+  }, [wanted])
+  return names
+}
+
+export function useCollegeName(id: string | undefined): string {
+  const names = useCollegeNames(id !== undefined)
+  return id ? (names.find((c) => c.id === id)?.name ?? 'a college') : ''
 }
 
 // The copy of an achievement that would be shared. Only these four things:

@@ -15,7 +15,7 @@ async function exportResume(page: Page): Promise<Buffer> {
   const download = page.waitForEvent('download')
   await page.getByTestId('export-resume').click()
   const file = await download
-  expect(file.suggestedFilename()).toMatch(/^trophy-case-resume-\d{4}-\d{2}-\d{2}\.pdf$/)
+  expect(file.suggestedFilename()).toMatch(/^kleos-resume-\d{4}-\d{2}-\d{2}\.pdf$/)
   return readFileSync(await file.path())
 }
 

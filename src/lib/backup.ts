@@ -67,7 +67,7 @@ export interface BackupSummary {
 
 export function backupFileName(now: Date = new Date()): string {
   const stamp = now.toISOString().slice(0, 10)
-  return `trophy-case-backup-${stamp}.zip`
+  return `kleos-backup-${stamp}.zip`
 }
 
 export async function buildBackup(): Promise<Blob> {
@@ -147,11 +147,11 @@ export async function restoreBackup(file: Blob): Promise<BackupSummary> {
   try {
     unzipped = unzipSync(new Uint8Array(await file.arrayBuffer()))
   } catch {
-    throw new BadBackupError("That file isn't a Trophy Case backup.")
+    throw new BadBackupError("That file isn't a Kleos backup.")
   }
 
   const manifestBytes = unzipped['manifest.json']
-  if (!manifestBytes) throw new BadBackupError("That file isn't a Trophy Case backup.")
+  if (!manifestBytes) throw new BadBackupError("That file isn't a Kleos backup.")
 
   let manifest: unknown
   try {
@@ -159,9 +159,9 @@ export async function restoreBackup(file: Blob): Promise<BackupSummary> {
   } catch {
     throw new BadBackupError("That backup file is damaged and can't be read.")
   }
-  if (!isManifest(manifest)) throw new BadBackupError("That file isn't a Trophy Case backup.")
+  if (!isManifest(manifest)) throw new BadBackupError("That file isn't a Kleos backup.")
   if (manifest.format > BACKUP_FORMAT) {
-    throw new BadBackupError('That backup came from a newer version of Trophy Case. Update the app and try again.')
+    throw new BadBackupError('That backup came from a newer version of Kleos. Update the app and try again.')
   }
 
   const achievements = manifest.achievements.filter(isAchievement).map((a) => ({

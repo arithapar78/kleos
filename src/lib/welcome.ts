@@ -8,9 +8,10 @@ import { cleanName } from './validation'
 // Change `id` whenever `items` changes. A new id is what makes the card
 // show again on every device that saw the old one.
 export const WHATS_NEW = {
-  id: '2026-12-new-look',
+  id: '2026-12-kleos',
   items: [
-    { title: 'A new look', text: 'A new logo, navy and gold colors, and clearer cards and buttons. Everything you saved is right where it was.' },
+    { title: 'Trophy Case is now Kleos', text: 'Kleos (KLEH-os) is Greek for the glory you earn by what you do. New name, new logo, same app. Everything you saved is right where it was.' },
+    { title: 'STEAM Buddies', text: 'A new tab. Scout finds an older student who likes what you like, and you can enroll to be a buddy yourself. See what it is and how we keep it safe.' },
     { title: 'Your résumé', text: 'The top of the Me tab is now your résumé: add a profile photo, fill in your details, and export a clean PDF. Polish with AI tidies the wording and shows you every change before anything is used.' },
     { title: 'Light or dark', text: 'Tap the sun or moon next to Settings to switch between light and dark.' },
     { title: 'Family', text: 'Keep a separate trophy case for each of your kids. Settings, then Family. For a child under 13, AI stays off until you give permission.' },

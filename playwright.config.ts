@@ -32,7 +32,7 @@ export default defineConfig({
       testMatch: 'plan.spec.ts',
     },
     {
-      // Phase 21: the STEAM Buddy pilot switched on, with made-up people.
+      // STEAM Buddies switched on, with made-up people.
       name: 'iphone-buddy',
       use: { ...phone, baseURL: 'http://localhost:4175' },
       testMatch: 'buddy.spec.ts',
@@ -60,8 +60,6 @@ export default defineConfig({
         FORCE_MOCK_AI: '1',
         BUDDY_PILOT_ENABLED: '1',
         BUDDY_ADMIN_EMAILS: 'admin@example.com',
-        BUDDY_STUDENT_EMAILS: 'student@example.com,student2@example.com',
-        BUDDY_MENTORS: 'ana@example.com|Ana Smith|Robotics;Math,leo@example.com|Leo|Art',
       },
     },
   ],

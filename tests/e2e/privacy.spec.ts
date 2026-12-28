@@ -30,7 +30,7 @@ test('T8.2 the privacy page opens on its own and from both links', async ({ page
   // Home Screen app is not left behind.
   const [fromSettings] = await Promise.all([
     context.waitForEvent('page'),
-    settings.getByTestId('settings-privacy').getByRole('link').click(),
+    settings.getByTestId('settings-privacy').getByRole('link', { name: 'Privacy policy' }).click(),
   ])
   await expect(fromSettings.getByTestId('privacy-page')).toBeVisible()
   await fromSettings.close()
@@ -119,4 +119,12 @@ test('17.4 the privacy page opens with no signal once the app is installed', asy
   await page.goto('/privacy.html')
   await expect(page.getByRole('heading', { name: 'Privacy policy' })).toBeVisible()
   await context.setOffline(false)
+})
+
+test('T22.9 the terms page opens from a plain link and from Settings', async ({ page }) => {
+  await page.goto('/terms.html')
+  await expect(page.getByTestId('terms-page')).toContainText('An adult reads messages before they are delivered')
+  await openFreshApp(page)
+  await page.getByRole('button', { name: 'Settings' }).click()
+  await expect(page.getByTestId('settings-privacy').getByRole('link', { name: 'Terms' })).toHaveAttribute('href', '/terms.html')
 })

@@ -11,7 +11,6 @@ import readPhotoHandler from './api/read-photo.ts'
 import recommendHandler from './api/recommend.ts'
 import scoutHandler from './api/scout.ts'
 import { buddyDispatch } from './server/buddyRoutes.ts'
-import { seedBuddySample } from './server/buddySample.ts'
 import summaryHandler from './api/summary.ts'
 import stripeCheckoutHandler from './api/stripe/checkout.ts'
 import stripePortalHandler from './api/stripe/portal.ts'
@@ -62,18 +61,18 @@ function localApi(mode: string): Plugin {
       })
     }
   }
-  return { name: 'trophy-case-local-api', configureServer: (server) => { attach(server); void seedBuddySample() }, configurePreviewServer: attach }
+  return { name: 'trophy-case-local-api', configureServer: attach, configurePreviewServer: attach }
 }
 
 export default defineConfig(({ mode }) => ({
   base,
   // Shown in Settings so you can tell which version a phone is running.
   define: { __APP_VERSION__: JSON.stringify(version) },
-  // Two pages: the app itself, and the privacy policy, which is plain HTML
-  // so it can be read from a link without the app running.
+  // Three pages: the app itself, and the privacy policy and terms, which are
+  // plain HTML so they can be read from a link without the app running.
   build: {
     rollupOptions: {
-      input: { main: 'index.html', privacy: 'privacy.html' },
+      input: { main: 'index.html', privacy: 'privacy.html', terms: 'terms.html' },
     },
   },
   plugins: [
@@ -86,12 +85,15 @@ export default defineConfig(({ mode }) => ({
       registerType: 'autoUpdate',
       includeAssets: ['favicon.png', 'apple-touch-icon.png'],
       manifest: {
-        name: 'Trophy Case',
-        short_name: 'Trophy Case',
+        name: 'Kleos',
+        short_name: 'Kleos',
         description: 'Snap a photo. Save the win. Everything stays on your phone.',
         theme_color: '#e8ebf3',
         background_color: '#e8ebf3',
         display: 'standalone',
+        // The app's identity to a phone that already installed it. It must
+        // never change, or the phone treats this as a different app.
+        id: base,
         start_url: base,
         scope: base,
         icons: [
@@ -102,6 +104,8 @@ export default defineConfig(({ mode }) => ({
       },
       workbox: {
         globPatterns: ['**/*.{js,css,html,svg,png,woff2}'],
+        // Only ever read by sites that show link previews.
+        globIgnores: ['share.png'],
       },
     }),
   ],

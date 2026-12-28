@@ -119,7 +119,7 @@ export default function MeView({ rows, categories, goal, onOpenSettings, onOpen,
           the same numbers in src/lib/profileCard.ts. */}
       <section className="overflow-hidden rounded-[var(--radius-sheet)] bg-surface shadow-card ring-1 ring-line" data-testid="profile-card">
         <div className="bg-panel px-5 pb-12 pt-5 text-panel-ink">
-          <p className="label-mono !text-gold">Trophy Case</p>
+          <p className="label-mono !text-gold">Kleos</p>
           <h2 className="mt-1 text-3xl font-extrabold tracking-tight">Who you are</h2>
         </div>
 

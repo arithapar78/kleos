@@ -7,12 +7,9 @@ import HelperTests from './HelperTests'
 import HelperActivities from './HelperActivities'
 import HelperContext from './HelperContext'
 import HelperCourses from './HelperCourses'
-import BuddyAsk from './BuddyAsk'
-import BuddyCard from './BuddyCard'
 import HelperHome from './HelperHome'
 import HelperIntake from './HelperIntake'
 import PlanPopup from './PlanPopup'
-import { useBuddy } from '../lib/buddyClient'
 import { fetchConfig } from '../lib/account'
 import { currentChild, isUnder13 } from '../lib/family'
 import { hasSeenPlan, helperIsOpen, markPlanSeen } from '../lib/helperPlan'
@@ -30,10 +27,6 @@ export default function HelperView({ onOpenSettings }: { onOpenSettings: () => v
   // A child's profile under 13 never opens the Helper; it is for 13 and over.
   const child = currentChild()
   const tooYoung = child !== undefined && isUnder13(child)
-
-  // Phase 21. undefined unless this account is an invited student.
-  const buddy = useBuddy(!tooYoung)
-  const [askingBuddy, setAskingBuddy] = useState(false)
 
   useEffect(() => {
     let alive = true
@@ -70,9 +63,7 @@ export default function HelperView({ onOpenSettings }: { onOpenSettings: () => v
           <p className="text-sm font-medium">High School Helper is for 13 and over.</p>
         </div>
       ) : open ? (
-        askingBuddy ? (
-          <BuddyAsk onClose={() => setAskingBuddy(false)} />
-        ) : intake ? (
+        intake ? (
           <HelperIntake
             key={`${intake.mode}-${intake.step}`}
             mode={intake.mode}
@@ -96,10 +87,7 @@ export default function HelperView({ onOpenSettings }: { onOpenSettings: () => v
         ) : panel === 'context' ? (
           <HelperContext onClose={() => setPanel(null)} />
         ) : (
-          <>
-            {buddy?.roles.includes('student') && <BuddyCard requests={buddy.mine} onAsk={() => setAskingBuddy(true)} />}
-            <HelperHome onStart={() => setIntake({ mode: 'first', step: 0 })} onEdit={(step) => setIntake({ mode: 'edit', step })} onOpenPanel={setPanel} />
-          </>
+          <HelperHome onStart={() => setIntake({ mode: 'first', step: 0 })} onEdit={(step) => setIntake({ mode: 'edit', step })} onOpenPanel={setPanel} />
         )
       ) : (
         <div className="rounded-2xl bg-ink/[0.03] p-4 ring-1 ring-line" data-testid="helper-locked">

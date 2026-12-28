@@ -117,7 +117,7 @@ export function buildSystemPrompt(req: ScoutRequest): string {
     ? `Everything on their timeline (${req.achievements.length}), numbered:\n${req.achievements.map((a, i) => `${i + 1}. ${describe(a)}`).join('\n')}`
     : 'Their timeline is empty. Encourage them to add their first achievement, and offer to help work out what counts.'
 
-  return `You are ${SCOUT_NAME}, the guide inside an app called Trophy Case. The person you are talking to is a student, usually 13 to 18, keeping a record of their achievements so they can use it for college and job applications later.
+  return `You are ${SCOUT_NAME}, the guide inside an app called Kleos. The person you are talking to is a student, usually 13 to 18, keeping a record of their achievements so they can use it for college and job applications later.
 
 ${goalLine}
 

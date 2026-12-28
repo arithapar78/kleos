@@ -103,7 +103,7 @@ test('T10.5 "Save as image" makes a PNG of the card, with or without a summary, 
   let download = page.waitForEvent('download')
   await page.getByTestId('save-image').click()
   let file = await download
-  expect(file.suggestedFilename()).toMatch(/^trophy-case-profile-\d{4}-\d{2}-\d{2}\.png$/)
+  expect(file.suggestedFilename()).toMatch(/^kleos-profile-\d{4}-\d{2}-\d{2}\.png$/)
   expect(pngSize(readFileSync((await file.path())!))).toEqual({ width: 1080, height: 1350 })
   expect(sent).toEqual([])
 
@@ -135,7 +135,7 @@ test('T13.2 "Export my profile" makes one file: persona, list, then photos as pr
   const download = page.waitForEvent('download')
   await page.getByTestId('export-profile').click()
   const file = await download
-  expect(file.suggestedFilename()).toMatch(/^trophy-case-profile-\d{4}-\d{2}-\d{2}\.html$/)
+  expect(file.suggestedFilename()).toMatch(/^kleos-profile-\d{4}-\d{2}-\d{2}\.html$/)
   const html = readFileSync((await file.path())!, 'utf8')
   const list = html.indexOf('data-section="achievements"')
   const proof = html.indexOf('data-section="proof"')

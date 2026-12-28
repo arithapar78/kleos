@@ -33,10 +33,14 @@ import {
   BUDDY_GRADES,
   BUDDY_INTERESTS,
   BUDDY_LIMITS,
+  BUDDY_MENTOR_GRADES,
+  MAX_BUDDY_COLLEGES,
+  MAX_BUDDY_INTERESTS,
   MAX_BUDDY_ITEMS,
-  type BuddyAsk,
+  type BuddyApplication,
+  type BuddyConnect,
   type BuddyItem,
-  type BuddyReview,
+  type BuddySearch,
 } from './buddyTypes.js'
 import {
   FALLBACK_CATEGORY,
@@ -577,7 +581,7 @@ export function cleanActivityTags(raw: unknown, knownAchievementIds?: ReadonlySe
   return kept
 }
 
-// --- Phase 21: STEAM Buddy ---
+// --- STEAM Buddies (Phases 21 and 22) ---
 //
 // The same rules run on the phone, for a quick answer, and on the server,
 // which is the one that counts.
@@ -610,22 +614,40 @@ function buddyText(raw: unknown, max: number): string | undefined {
   return text.length <= max ? text : undefined
 }
 
-// Builds a fresh object from the named fields only, so anything extra a
-// phone sends (a photo, a school, an exact date) is dropped, not stored.
-export function validateBuddyAsk(raw: unknown): BuddyResult<BuddyAsk> {
+function buddyInterests(raw: unknown): string[] {
+  return BUDDY_INTERESTS.filter((i) => Array.isArray(raw) && raw.includes(i))
+}
+
+const isCollegeId = (id: unknown): id is string => typeof id === 'string' && /^[\w:-]{1,60}$/.test(id)
+
+// Everything below builds a fresh object from the named fields only, so
+// anything extra a phone sends (a photo, a school, an exact date) is
+// dropped, not stored.
+
+export function validateBuddySearch(raw: unknown): BuddyResult<BuddySearch> {
   const input = asRecord(raw)
-  const interest = BUDDY_INTERESTS.find((i) => i === input.interest)
-  if (!interest) return { ok: false, error: 'Pick one interest.' }
+  const interests = buddyInterests(input.interests)
+  if (interests.length === 0) return { ok: false, error: 'Pick at least one interest.' }
+  if (interests.length > MAX_BUDDY_INTERESTS) return { ok: false, error: `Pick up to ${MAX_BUDDY_INTERESTS} interests.` }
   const grade = BUDDY_GRADES.find((g) => g === input.grade)
   if (!grade) return { ok: false, error: 'Pick your grade.' }
-  const question = buddyText(input.question, BUDDY_LIMITS.question)
-  if (question === undefined) return { ok: false, error: `Keep your question under ${BUDDY_LIMITS.question} characters.` }
-  if (!question) return { ok: false, error: 'Write one question for your buddy.' }
-  if (hasContactDetails(question)) return { ok: false, error: `Your question ${NO_CONTACT}` }
-  if (!Array.isArray(input.items) || input.items.length === 0) return { ok: false, error: 'Pick at least one achievement.' }
-  if (input.items.length > MAX_BUDDY_ITEMS) return { ok: false, error: `Pick up to ${MAX_BUDDY_ITEMS} achievements.` }
+  const colleges = Array.isArray(input.colleges) ? input.colleges.filter(isCollegeId).slice(0, MAX_BUDDY_COLLEGES) : []
+  return { ok: true, value: { interests, grade, colleges } }
+}
+
+export function validateBuddyMessage(raw: unknown): BuddyResult<string> {
+  const text = buddyText(raw, BUDDY_LIMITS.message)
+  if (text === undefined) return { ok: false, error: `Keep your message under ${BUDDY_LIMITS.message} characters.` }
+  if (!text) return { ok: false, error: 'Write a message first.' }
+  if (hasContactDetails(text)) return { ok: false, error: `Your message ${NO_CONTACT}` }
+  return { ok: true, value: text }
+}
+
+function validateBuddyItems(raw: unknown): BuddyResult<BuddyItem[]> {
+  if (!Array.isArray(raw)) return { ok: true, value: [] }
+  if (raw.length > MAX_BUDDY_ITEMS) return { ok: false, error: `Pick up to ${MAX_BUDDY_ITEMS} achievements.` }
   const items: BuddyItem[] = []
-  for (const one of input.items as unknown[]) {
+  for (const one of raw as unknown[]) {
     const item = asRecord(one)
     const title = buddyText(item.title, BUDDY_LIMITS.title)
     const category = buddyText(item.category, BUDDY_LIMITS.category)
@@ -636,19 +658,39 @@ export function validateBuddyAsk(raw: unknown): BuddyResult<BuddyAsk> {
     if ([title, category, description].some(hasContactDetails)) return { ok: false, error: `"${title}" ${NO_CONTACT}` }
     items.push({ title, category, year, description })
   }
-  return { ok: true, value: { interest, grade, question, items } }
+  return { ok: true, value: items }
 }
 
-export function validateBuddyReview(raw: unknown): BuddyResult<BuddyReview> {
+export function validateBuddyConnect(raw: unknown): BuddyResult<BuddyConnect> {
   const input = asRecord(raw)
-  const boxes = { standsOut: 'What stands out', missing: 'What is missing', nextStep: 'One next step' } as const
-  const value: BuddyReview = { standsOut: '', missing: '', nextStep: '' }
-  for (const key of Object.keys(boxes) as (keyof typeof boxes)[]) {
-    const text = buddyText(input[key], BUDDY_LIMITS.review)
-    if (text === undefined) return { ok: false, error: `"${boxes[key]}" can be up to ${BUDDY_LIMITS.review} characters.` }
-    if (!text) return { ok: false, error: `Fill in "${boxes[key]}".` }
-    if (hasContactDetails(text)) return { ok: false, error: `"${boxes[key]}" ${NO_CONTACT}` }
-    value[key] = text
+  if (typeof input.buddyId !== 'string') return { ok: false, error: 'Look for a buddy first.' }
+  const search = validateBuddySearch(raw)
+  if (!search.ok) return search
+  const message = validateBuddyMessage(input.message)
+  if (!message.ok) return message
+  const items = validateBuddyItems(input.items)
+  if (!items.ok) return items
+  return { ok: true, value: { ...search.value, buddyId: input.buddyId, message: message.value, items: items.value } }
+}
+
+export function validateBuddyApplication(raw: unknown): BuddyResult<BuddyApplication> {
+  const input = asRecord(raw)
+  const firstName = buddyText(input.firstName, BUDDY_LIMITS.firstName)
+  // One word: a surname is never shown to students.
+  if (!firstName || /[\s\d]/.test(firstName) || hasContactDetails(firstName)) return { ok: false, error: 'Write your first name only.' }
+  const interests = buddyInterests(input.interests)
+  if (interests.length === 0) return { ok: false, error: 'Pick at least one interest.' }
+  if (interests.length > MAX_BUDDY_INTERESTS) return { ok: false, error: `Pick up to ${MAX_BUDDY_INTERESTS} interests.` }
+  const about = buddyText(input.about, BUDDY_LIMITS.about)
+  if (!about) return { ok: false, error: `Write a sentence or two about yourself (up to ${BUDDY_LIMITS.about} characters).` }
+  if (hasContactDetails(about)) return { ok: false, error: `Your bio ${NO_CONTACT}` }
+  if (input.agrees !== true) return { ok: false, error: 'Read the buddy rules and tick the box.' }
+  if (input.adultOrParentOk !== true) return { ok: false, error: 'You need to be 18, or have a parent or guardian say yes.' }
+  if (input.kind === 'college') {
+    if (!isCollegeId(input.collegeId)) return { ok: false, error: 'Find your college and pick it.' }
+    return { ok: true, value: { firstName, kind: 'college', collegeId: input.collegeId, interests, about } }
   }
-  return { ok: true, value }
+  const grade = BUDDY_MENTOR_GRADES.find((g) => g === input.grade)
+  if (!grade) return { ok: false, error: 'Pick your grade.' }
+  return { ok: true, value: { firstName, kind: 'school', grade, interests, about } }
 }

@@ -15,7 +15,7 @@ beforeEach(async () => {
 
 describe('backup and restore', () => {
   it('names the file by date', () => {
-    expect(backupFileName(new Date(Date.UTC(2026, 8, 21, 12)))).toBe('trophy-case-backup-2026-09-21.zip')
+    expect(backupFileName(new Date(Date.UTC(2026, 8, 21, 12)))).toBe('kleos-backup-2026-09-21.zip')
   })
 
   it('round-trips every achievement and photo exactly', async () => {

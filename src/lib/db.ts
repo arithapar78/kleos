@@ -20,6 +20,9 @@ export class TrophyCaseDB extends Dexie {
   activityTags!: EntityTable<ActivityTag, 'achievementId'>
   savedColleges!: EntityTable<SavedCollege, 'id'>
 
+  // The app is called Kleos now, but this name must never change: it is where
+  // everyone's achievements already are. The same goes for the 'trophy-case.'
+  // keys in localStorage and BACKUP_APP in backup.ts.
   constructor(name = 'trophy-case') {
     super(name)
     // Only the fields we search or sort by are indexed. The rest are still

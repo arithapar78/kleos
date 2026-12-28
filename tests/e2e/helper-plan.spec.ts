@@ -17,8 +17,7 @@ test('T20.3 the popup shows once, lists what is included, says free in beta, and
   await expect(popup.getByTestId('plan-included')).toContainText('High School Helper')
   await expect(popup.getByTestId('plan-included')).toContainText('Scout')
   await expect(popup.getByTestId('plan-included')).not.toContainText('mentor')
-  await expect(popup.getByTestId('plan-coming-soon')).toContainText('mentors')
-  await expect(popup.getByText('Coming soon')).toBeVisible()
+  await expect(popup.getByTestId('plan-coming-soon')).toContainText('high school mentor')
 
   await popup.getByRole('button', { name: 'Try it free during beta' }).click()
   await expect(popup).toBeHidden()
@@ -59,14 +58,19 @@ test('T20.4 with the paywall switch on, Subscribe is disabled and the Helper sta
   await expect(page.getByTestId('helper-open')).toHaveCount(0)
 })
 
-test('T21.8 with the pilot off, nothing about STEAM Buddy shows and its address answers 404', async ({ page }) => {
+test('T22.8 switched off or signed out, the Buddies tab explains itself, sends nothing, and answers 404', async ({ page }) => {
   await openFreshApp(page)
   await signInForTest(page, 'nobuddy')
-  await page.getByRole('tab', { name: 'Helper' }).click()
-  await expect(page.getByTestId('plan-coming-soon')).toContainText('STEAM buddies')
-  await page.getByRole('button', { name: 'Try it free during beta' }).click()
-  await expect(page.getByTestId('helper-start')).toBeVisible()
-  await expect(page.getByTestId('buddy-card')).toHaveCount(0)
+  const calls: string[] = []
+  page.on('request', (r) => r.url().includes('/api/buddy') && calls.push(r.url()))
+  await page.getByRole('tab', { name: 'Buddies' }).click()
+  await expect(page.getByTestId('buddies-soon')).toBeVisible()
+  await expect(page.getByTestId('look-for-buddy')).toHaveCount(0)
+  await expect(page.getByTestId('open-enroll')).toHaveCount(0)
+  await page.getByTestId('open-buddy-about').click()
+  await expect(page.getByTestId('buddy-about')).toContainText('An adult reads every message')
+  await expect(page.getByTestId('buddy-about')).toContainText('$50/month')
+  expect(calls).toEqual([])
   const status = await page.evaluate(async () => (await fetch('/api/buddy/me', { method: 'POST' })).status)
   expect(status).toBe(404)
 })

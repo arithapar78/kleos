@@ -51,8 +51,8 @@ describe('T19.10 the "Added to your résumé" nudge', () => {
 
 describe('T19.4 the what\'s-new card', () => {
   it('announces the résumé once, under a new id', () => {
-    expect(WHATS_NEW.id).toBe('2026-12-new-look')
-    expect(WHATS_NEW.items[0].title).toBe('A new look')
-    expect(WHATS_NEW.items[1].title).toBe('Your résumé')
+    expect(WHATS_NEW.id).toBe('2026-12-kleos')
+    expect(WHATS_NEW.items[0].title).toBe('Trophy Case is now Kleos')
+    expect(WHATS_NEW.items[1].title).toBe('STEAM Buddies')
   })
 })

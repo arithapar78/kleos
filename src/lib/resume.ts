@@ -300,5 +300,5 @@ export function planResume(input: ResumeInput): ResumePlan {
 }
 
 export function resumeFileName(now: Date = new Date()): string {
-  return `trophy-case-resume-${now.toISOString().slice(0, 10)}.pdf`
+  return `kleos-resume-${now.toISOString().slice(0, 10)}.pdf`
 }

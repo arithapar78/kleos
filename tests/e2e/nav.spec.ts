@@ -2,19 +2,21 @@ import { expect, test } from '@playwright/test'
 import { signInForTest } from './helpers/account'
 import { openFreshApp, openRanked } from './helpers/app'
 
-// Phase 20, Feature 36: four tabs, with Ranked moved inside Scout.
+// Phase 20, Feature 36, plus Phase 22's fifth tab: Ranked lives inside Scout.
 
-test('T20.1 four tabs fit on a phone, Helper has a Beta badge, Scout has Chat and Ranked', async ({ page }) => {
+test('T20.1 five tabs fit on a phone, Helper has a Beta badge, Scout has Chat and Ranked', async ({ page }) => {
   await openFreshApp(page)
   const tabs = page.getByRole('tablist', { name: 'View' }).getByRole('tab')
-  await expect(tabs).toHaveCount(4)
+  await expect(tabs).toHaveCount(5)
   await expect(tabs.nth(0)).toHaveText('Achievements')
   await expect(tabs.nth(1)).toHaveText('Scout')
   await expect(tabs.nth(2)).toHaveText('Me')
   await expect(tabs.nth(3)).toContainText('Helper')
   await expect(tabs.nth(3)).toContainText('Beta')
-  // None of the four is cut off: each one's text fits inside its own button.
-  for (let i = 0; i < 4; i++) {
+  await expect(tabs.nth(4)).toHaveText('Buddies')
+  // None of the five is cut off, even on the smallest iPhone still in use.
+  await page.setViewportSize({ width: 320, height: 568 })
+  for (let i = 0; i < 5; i++) {
     const fits = await tabs.nth(i).evaluate((el) => el.scrollWidth <= el.clientWidth)
     expect(fits, `tab ${i} is cut off`).toBe(true)
   }

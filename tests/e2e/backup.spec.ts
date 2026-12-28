@@ -21,7 +21,7 @@ test('back up, delete everything, restore: the achievements come back', async ({
   const downloadPromise = page.waitForEvent('download')
   await settings.getByRole('button', { name: 'Back up everything' }).click()
   const download = await downloadPromise
-  expect(download.suggestedFilename()).toMatch(/^trophy-case-backup-\d{4}-\d{2}-\d{2}\.zip$/)
+  expect(download.suggestedFilename()).toMatch(/^kleos-backup-\d{4}-\d{2}-\d{2}\.zip$/)
   const savedTo = await download.path()
   await expect(settings.getByRole('status')).toContainText('Backup saved')
 
@@ -54,5 +54,5 @@ test('back up, delete everything, restore: the achievements come back', async ({
 test('a file that is not a backup is refused', async ({ page }) => {
   await page.getByRole('button', { name: 'Settings' }).click()
   await page.getByTestId('restore-input').setInputFiles({ name: 'notes.zip', mimeType: 'application/zip', buffer: Buffer.from('nope') })
-  await expect(page.getByRole('alert')).toContainText("isn't a Trophy Case backup")
+  await expect(page.getByRole('alert')).toContainText("isn't a Kleos backup")
 })

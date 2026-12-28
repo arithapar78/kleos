@@ -29,10 +29,10 @@ describe('T20.8 college data is only loaded on demand', () => {
     }
   })
 
-  it('only the Helper files use loadColleges', () => {
+  it('only the Helper and STEAM Buddies files use loadColleges', () => {
     const users = sourceFiles('src').filter(
       (f) => !f.endsWith('colleges.ts') && readFileSync(f, 'utf8').includes('loadColleges'),
     )
-    for (const f of users) expect(f.toLowerCase()).toContain('helper')
+    for (const f of users) expect(f.toLowerCase()).toMatch(/helper|buddyclient/)
   })
 })

@@ -80,6 +80,6 @@ describe('T13.1 the profile file', () => {
 
   it('turns a photo into a data URL and names the file by date', async () => {
     expect(await blobToDataUrl(new Blob(['hi'], { type: 'image/jpeg' }))).toBe('data:image/jpeg;base64,aGk=')
-    expect(profileExportFileName(now)).toBe('trophy-case-profile-2026-11-24.html')
+    expect(profileExportFileName(now)).toBe('kleos-profile-2026-11-24.html')
   })
 })

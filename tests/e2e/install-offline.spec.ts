@@ -9,7 +9,7 @@ test('has a web app manifest and the iPhone install tags', async ({ page }) => {
   const manifestHref = await page.locator('link[rel="manifest"]').getAttribute('href')
   expect(manifestHref).toBeTruthy()
   const manifest = await page.request.get(new URL(manifestHref!, page.url()).toString()).then((r) => r.json())
-  expect(manifest.name).toBe('Trophy Case')
+  expect(manifest.name).toBe('Kleos')
   expect(manifest.display).toBe('standalone')
   expect(manifest.icons.length).toBeGreaterThanOrEqual(2)
 
@@ -30,7 +30,7 @@ test('registers a service worker and still opens with no network', async ({ page
 
   await context.setOffline(true)
   await page.reload()
-  await expect(page.getByRole('heading', { name: 'Trophy Case' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Kleos' })).toBeVisible()
   await expect(page.getByTestId('achievement-card')).toContainText('Saved before going offline')
 
   // Saving still works with no signal.

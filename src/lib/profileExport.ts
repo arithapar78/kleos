@@ -42,7 +42,7 @@ export async function blobToDataUrl(blob: Blob): Promise<string> {
 }
 
 export function profileExportFileName(now: Date = new Date()): string {
-  return `trophy-case-profile-${now.toISOString().slice(0, 10)}.html`
+  return `kleos-profile-${now.toISOString().slice(0, 10)}.html`
 }
 
 // The gold and navy of the app (src/index.css), written out because this
@@ -100,12 +100,12 @@ export function buildProfileHtml(input: ProfileExportInput): string {
     '<!DOCTYPE html>',
     '<html lang="en"><head><meta charset="utf-8">',
     '<meta name="viewport" content="width=device-width, initial-scale=1">',
-    `<title>${escapeHtml(who)} · Trophy Case</title>`,
+    `<title>${escapeHtml(who)} · Kleos</title>`,
     `<style>${STYLE}</style></head><body><main>`,
   )
 
   // 1. The persona.
-  out.push('<header class="persona" data-section="persona">', '<p class="kicker">Trophy Case profile</p>', `<h1>${escapeHtml(who)}</h1>`)
+  out.push('<header class="persona" data-section="persona">', '<p class="kicker">Kleos profile</p>', `<h1>${escapeHtml(who)}</h1>`)
   if (goal.trim()) out.push(`<p class="goal">Goal: ${escapeHtml(goal.trim())}</p>`)
   out.push('</header>')
 
@@ -179,7 +179,7 @@ export function buildProfileHtml(input: ProfileExportInput): string {
     out.push('</section>')
   }
 
-  out.push(`<footer class="muted">Exported ${escapeHtml(exported)} from Trophy Case. To make a PDF, open this file and choose Print, then Save as PDF.</footer>`)
+  out.push(`<footer class="muted">Exported ${escapeHtml(exported)} from Kleos. To make a PDF, open this file and choose Print, then Save as PDF.</footer>`)
   out.push('</main></body></html>')
   return out.filter(Boolean).join('\n')
 }

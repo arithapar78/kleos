@@ -48,7 +48,7 @@ function toPdfText(text: string): string {
 }
 
 export function buildLines(achievements: Achievement[], goal: string, now: Date): Line[] {
-  const lines: Line[] = [{ text: 'TROPHY CASE', bold: true }, { text: `Exported ${formatDate(now.toISOString().slice(0, 10))}` }]
+  const lines: Line[] = [{ text: 'KLEOS', bold: true }, { text: `Exported ${formatDate(now.toISOString().slice(0, 10))}` }]
   if (goal) {
     lines.push({ text: '' })
     for (const l of wrap(`Goal: ${goal}`)) lines.push({ text: l })

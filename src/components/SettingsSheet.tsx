@@ -10,9 +10,8 @@ import { buildPdf } from '../lib/pdf'
 import { MAX_GOAL_LENGTH } from '../lib/types'
 import { shareOrDownload } from '../lib/share'
 import { formatBytes, getStorageUsage, type StorageUsage } from '../lib/storage'
-import BuddySection from './BuddySection'
-import { deleteMyBuddyRequests } from '../lib/buddyClient'
-import PrivacyLink from './PrivacyLink'
+import { deleteMyBuddyData } from '../lib/buddyClient'
+import PrivacyLink, { TermsLink } from './PrivacyLink'
 import CategoriesSection from './CategoriesSection'
 import FamilySection from './FamilySection'
 import { listChildren } from '../lib/family'
@@ -111,7 +110,7 @@ export default function SettingsSheet({ achievementCount, goal: savedGoal, custo
       setDeleteWord('')
       onDataChanged()
       // Anything shared with a STEAM Buddy is on the server, so it goes too.
-      if (!(await deleteMyBuddyRequests())) {
+      if (!(await deleteMyBuddyData())) {
         return "Everything on this phone has been deleted. If you shared anything with a STEAM Buddy, we couldn't reach the server to delete that. Try again with a signal, or delete your account."
       }
       return 'Everything has been deleted.'
@@ -138,7 +137,6 @@ export default function SettingsSheet({ achievementCount, goal: savedGoal, custo
 
         <AccountSection />
 
-        <BuddySection />
 
         <FamilySection />
 
@@ -216,7 +214,7 @@ export default function SettingsSheet({ achievementCount, goal: savedGoal, custo
           </button>
           <button type="button" className={button} onClick={() => restoreRef.current?.click()} disabled={busy}>
             <span className="font-medium">Restore from backup</span>
-            <span className="block text-sm opacity-70">Choose a Trophy Case backup zip</span>
+            <span className="block text-sm opacity-70">Choose a Kleos backup zip</span>
           </button>
           <button type="button" className={button} onClick={() => void exportPdf()} disabled={busy || achievementCount === 0}>
             <span className="font-medium">Export as PDF</span>
@@ -284,9 +282,9 @@ export default function SettingsSheet({ achievementCount, goal: savedGoal, custo
         </section>
 
         <p className="mt-8 text-center text-sm" data-testid="settings-privacy">
-          <PrivacyLink label="Privacy policy" />
+          <PrivacyLink label="Privacy policy" /> · <TermsLink />
         </p>
-        <p className="mt-2 text-center text-xs text-ink/40">Trophy Case {__APP_VERSION__}</p>
+        <p className="mt-2 text-center text-xs text-ink/40">Kleos {__APP_VERSION__}</p>
 
         <button type="button" onClick={onClose} className="mt-5 min-h-12 w-full rounded-2xl bg-accent font-semibold text-accent-on shadow-card transition-transform active:scale-[0.98]">
           Done

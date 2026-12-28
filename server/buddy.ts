@@ -1,171 +1,278 @@
-// Phase 21: the STEAM Buddy pilot. Who may take part comes from the server's
-// settings (environment variables), never from the phone, and every check
-// here runs on every call.
+// Phase 22: STEAM Buddies. Who may do what is decided here, on the server,
+// on every call. The phone is never trusted about a plan, a role or a match.
 
 import { randomUUID } from 'node:crypto'
-import type { AdminBuddyView, BuddyMentor, BuddyRole, BuddyState, MentorBuddyView, StudentBuddyView } from '../src/lib/buddyTypes.js'
-import { BUDDY_INTERESTS, BUDDY_LIMITS } from '../src/lib/buddyTypes.js'
-import { hasContactDetails, validateBuddyAsk, validateBuddyReview } from '../src/lib/validation.js'
-import { normaliseEmail, type BuddyRequest, type Store, type User } from './store.js'
+import {
+  BUDDY_LIMITS, BUDDY_PLANS, MAX_ACTIVE_STUDENTS, MAX_WAITING_MESSAGES, planAllows,
+  type AdminThreadView, type BuddyKind, type BuddyMatch, type BuddyMessageView, type BuddyPlan, type BuddySearch, type BuddyState, type BuddyThreadView,
+} from '../src/lib/buddyTypes.js'
+import { hasContactDetails, validateBuddyApplication, validateBuddyConnect, validateBuddyMessage, validateBuddySearch } from '../src/lib/validation.js'
+import { normaliseEmail, type BuddyMessage, type BuddyProfile, type BuddyThread, type Store, type User } from './store.js'
 
-function emailList(raw: string | undefined): string[] {
-  return (raw ?? '').split(/[\s,]+/).filter(Boolean).map(normaliseEmail)
+function adminEmails(): string[] {
+  return (process.env.BUDDY_ADMIN_EMAILS ?? '').split(/[\s,]+/).filter(Boolean).map(normaliseEmail)
 }
 
-// BUDDY_MENTORS is one buddy per line (or separated by commas):
-//   ana@example.com|Ana|Robotics;Math
-export function buddyMentors(raw = process.env.BUDDY_MENTORS): BuddyMentor[] {
-  return (raw ?? '').split(/[\n,]+/).flatMap((line) => {
-    const [email, name, interests] = line.split('|').map((part) => part.trim())
-    if (!email?.includes('@') || !name) return []
-    const wanted = (interests ?? '').split(';').map((i) => i.trim().toLowerCase())
-    // First name only, whatever was typed: it is all a student ever sees.
-    return [{ email: normaliseEmail(email), name: name.split(/\s+/)[0], interests: BUDDY_INTERESTS.filter((i) => wanted.includes(i.toLowerCase())) }]
+// Off unless switched on, and never on without an adult to read messages.
+export function buddyEnabled(): boolean {
+  return process.env.BUDDY_PILOT_ENABLED === '1' && adminEmails().length > 0
+}
+
+export function isBuddyAdmin(email: string): boolean {
+  return adminEmails().includes(normaliseEmail(email))
+}
+
+const planOf = (user: User): BuddyPlan => user.buddyPlan ?? 'free'
+
+// --- Matching ---
+
+// Best first: most interests in common, then the closest grade that is not
+// below the student's. Same score: the one who enrolled first.
+export function rankBuddies(search: BuddySearch, buddies: BuddyProfile[], kind: BuddyKind): BuddyProfile[] {
+  const shared = (b: BuddyProfile) => b.interests.filter((i) => search.interests.includes(i)).length
+  const gap = (b: BuddyProfile) => {
+    if (b.grade === undefined) return 0
+    return b.grade >= search.grade ? b.grade - search.grade : 10 + search.grade - b.grade
+  }
+  return buddies
+    .filter((b) => b.kind === kind && b.status === 'approved' && shared(b) > 0)
+    .filter((b) => kind === 'school' || (b.collegeId !== undefined && search.colleges.includes(b.collegeId)))
+    .sort((a, b) => shared(b) - shared(a) || gap(a) - gap(b) || a.createdAt - b.createdAt)
+}
+
+async function freeBuddies(store: Store, me: User): Promise<BuddyProfile[]> {
+  const [profiles, threads] = await Promise.all([store.listBuddyProfiles(), store.listBuddyThreads()])
+  const busy = (id: string) => threads.filter((t) => t.buddyId === id && !t.closed).length
+  return profiles.filter((p) => p.userId !== me.id && busy(p.userId) < MAX_ACTIVE_STUDENTS)
+}
+
+export async function findMatches(store: Store, user: User, search: BuddySearch): Promise<BuddyMatch[]> {
+  const buddies = await freeBuddies(store, user)
+  return (['school', 'college'] as const).flatMap((kind) => {
+    const best = rankBuddies(search, buddies, kind)[0]
+    if (!best) return []
+    return [{
+      ...(planAllows(planOf(user), kind) && { buddyId: best.userId }),
+      firstName: best.firstName, kind, grade: best.grade, collegeId: best.collegeId, about: best.about,
+      shared: best.interests.filter((i) => search.interests.includes(i)),
+    }]
   })
 }
 
-// Off unless switched on, and never on without an adult to approve reviews.
-export function buddyEnabled(): boolean {
-  return process.env.BUDDY_PILOT_ENABLED === '1' && emailList(process.env.BUDDY_ADMIN_EMAILS).length > 0
+// --- What each person is shown ---
+
+function messageView(m: BuddyMessage): BuddyMessageView {
+  return { id: m.id, from: m.from, text: m.text, items: m.items, at: m.at, status: m.status, note: m.note }
 }
 
-export function buddyRoles(email: string): BuddyRole[] {
-  const me = normaliseEmail(email)
-  const roles: BuddyRole[] = []
-  if (emailList(process.env.BUDDY_STUDENT_EMAILS).includes(me)) roles.push('student')
-  if (buddyMentors().some((m) => m.email === me)) roles.push('buddy')
-  if (emailList(process.env.BUDDY_ADMIN_EMAILS).includes(me)) roles.push('admin')
-  return roles
+function sharedFields(t: BuddyThread) {
+  return { id: t.id, kind: t.kind, closed: t.closed, reported: Boolean(t.reportedBy), interests: t.interests, grade: t.grade, buddyName: t.buddyName, collegeId: t.collegeId }
 }
 
-function ask(r: BuddyRequest) {
-  return { id: r.id, status: r.status, createdAt: r.createdAt, reported: Boolean(r.reportedBy), interest: r.interest, grade: r.grade, question: r.question, items: r.items }
+async function threadView(store: Store, t: BuddyThread, me: 'student' | 'buddy'): Promise<BuddyThreadView> {
+  // The other side's message exists for you only once an adult has sent it on.
+  const visible = (await store.listBuddyMessages(t.id)).filter((m) => m.from === me || m.status === 'sent')
+  return { ...sharedFields(t), me, messages: visible.map(messageView) }
 }
 
-function studentView(r: BuddyRequest): StudentBuddyView {
-  return r.status === 'released' ? { ...ask(r), review: r.review, buddyName: r.buddyName } : ask(r)
-}
-
-function mentorView(r: BuddyRequest): MentorBuddyView {
-  return { ...ask(r), review: r.review, adminNote: r.adminNote }
-}
-
-async function adminView(store: Store, r: BuddyRequest): Promise<AdminBuddyView> {
-  const student = await store.getUser(r.studentId)
-  return { ...mentorView(r), studentEmail: student?.email ?? 'unknown', buddyName: r.buddyName, buddyEmail: r.buddyEmail, reportedBy: r.reportedBy }
+async function adminThreadView(store: Store, t: BuddyThread, admin: User): Promise<AdminThreadView> {
+  const [student, buddy, messages] = await Promise.all([store.getUser(t.studentId), store.getUser(t.buddyId), store.listBuddyMessages(t.id)])
+  return {
+    ...sharedFields(t), studentEmail: student?.email ?? 'account deleted', buddyEmail: buddy?.email ?? 'account deleted',
+    reportedBy: t.reportedBy, mine: t.studentId === admin.id || t.buddyId === admin.id, messages: messages.map(messageView),
+  }
 }
 
 export async function buddyState(store: Store, user: User): Promise<BuddyState> {
-  const roles = buddyRoles(user.email)
-  const all = roles.length ? (await store.listBuddyRequests()).sort((a, b) => b.createdAt - a.createdAt) : []
-  return {
-    roles,
-    mine: roles.includes('student') ? all.filter((r) => r.studentId === user.id).map(studentView) : [],
-    inbox: roles.includes('buddy') ? all.filter((r) => r.buddyEmail === user.email).map(mentorView) : [],
-    admin: roles.includes('admin') ? await Promise.all(all.map((r) => adminView(store, r))) : [],
-    mentors: roles.includes('admin') ? buddyMentors() : [],
+  const isAdmin = isBuddyAdmin(user.email)
+  const [profile, threads] = await Promise.all([store.getBuddyProfile(user.id), store.listBuddyThreads(isAdmin ? undefined : user.id)])
+  const newest = threads.sort((a, b) => b.createdAt - a.createdAt)
+  const mine = newest.filter((t) => t.studentId === user.id || t.buddyId === user.id)
+  const state: BuddyState = {
+    plan: planOf(user),
+    isAdmin,
+    threads: await Promise.all(mine.map((t) => threadView(store, t, t.studentId === user.id ? 'student' : 'buddy'))),
   }
+  if (profile) {
+    const { firstName, kind, grade, collegeId, interests, about, status } = profile
+    state.profile = { firstName, kind, grade, collegeId, interests, about, status }
+  }
+  if (isAdmin) {
+    const profiles = await store.listBuddyProfiles()
+    state.admin = {
+      profiles: await Promise.all(profiles.map(async ({ createdAt: _, ...p }) => ({ ...p, email: (await store.getUser(p.userId))?.email ?? 'account deleted' }))),
+      threads: await Promise.all(newest.map((t) => adminThreadView(store, t, user))),
+    }
+  }
+  return state
 }
 
-export type BuddyOutcome = { ok: true } | { ok: false; status: number; message: string }
+// --- Actions ---
+
+export type BuddyOutcome = { ok: true; matches?: BuddyMatch[] } | { ok: false; status: number; message: string }
 const OK: BuddyOutcome = { ok: true }
 const no = (status: number, message: string): BuddyOutcome => ({ ok: false, status, message })
-// Someone else's request gets the same answer as one that does not exist.
-const NOT_FOUND = no(404, "That request isn't here any more.")
-const NOT_YOU = no(403, "The STEAM Buddy pilot isn't open for this account.")
+// Someone else's chat gets the same answer as one that does not exist.
+const NOT_FOUND = no(404, "That isn't here any more.")
+const NEEDS_PLAN = no(402, 'Your plan shows who you match with. Connecting needs the Buddy or College Buddy plan.')
 
 interface Body {
   id?: unknown
-  buddyEmail?: unknown
+  messageId?: unknown
+  userId?: unknown
+  email?: unknown
+  plan?: unknown
+  parentOk?: unknown
   note?: unknown
+  text?: unknown
+  approve?: unknown
+  paused?: unknown
 }
 
 export async function runBuddyAction(store: Store, user: User, action: string, raw: unknown): Promise<BuddyOutcome> {
-  const roles = buddyRoles(user.email)
   const body = (typeof raw === 'object' && raw !== null ? raw : {}) as Body
 
-  // "Delete everything" in Settings: all of this person's requests at once.
-  // Before the role check: someone taken off the invite list can still delete.
   if (action === 'delete-mine') {
-    for (const r of await store.listBuddyRequests()) if (r.studentId === user.id) await store.deleteBuddyRequest(r.id)
+    await forgetBuddyData(store, user)
     return OK
   }
 
-  if (roles.length === 0) return NOT_YOU
-
-  if (action === 'send') {
-    if (!roles.includes('student')) return NOT_YOU
-    const checked = validateBuddyAsk(raw)
+  if (action === 'match') {
+    const checked = validateBuddySearch(raw)
     if (!checked.ok) return no(400, checked.error)
-    const open = (await store.listBuddyRequests()).some((r) => r.studentId === user.id && r.status !== 'released')
-    if (open) return no(409, 'You already have a request waiting. Read that one first, or delete it.')
-    await store.addBuddyRequest({ id: randomUUID(), studentId: user.id, status: 'new', createdAt: Date.now(), ...checked.value })
-    return OK
+    return { ok: true, matches: await findMatches(store, user, checked.value) }
   }
 
-  const request = typeof body.id === 'string' ? await store.getBuddyRequest(body.id) : undefined
-  if (!request) return NOT_FOUND
-  const isAdmin = roles.includes('admin')
-  const isStudent = roles.includes('student') && request.studentId === user.id
-  const isBuddy = roles.includes('buddy') && request.buddyEmail === user.email
-  if (!isAdmin && !isStudent && !isBuddy) return NOT_FOUND
-
-  if (action === 'delete' && (isStudent || isAdmin)) {
-    await store.deleteBuddyRequest(request.id)
-    return OK
-  }
-
-  if (action === 'report' && (isStudent || isBuddy)) {
-    await store.updateBuddyRequest({ ...request, reportedBy: isStudent ? 'student' : 'buddy' })
-    return OK
-  }
-
-  if (action === 'review' && isBuddy) {
-    if (request.status !== 'assigned') return no(409, 'This review has already been sent.')
-    const checked = validateBuddyReview(raw)
+  if (action === 'connect') {
+    const checked = validateBuddyConnect(raw)
     if (!checked.ok) return no(400, checked.error)
-    await store.updateBuddyRequest({ ...request, status: 'in_review', review: checked.value, adminNote: undefined })
+    const { buddyId, message, items, ...search } = checked.value
+    const buddies = await freeBuddies(store, user)
+    const kind = buddies.find((b) => b.userId === buddyId)?.kind
+    // Matched again here, so nobody can pick a buddy Scout did not offer.
+    const buddy = kind && rankBuddies(search, buddies, kind).find((b) => b.userId === buddyId)
+    if (!buddy) return no(409, 'That buddy is not free any more. Look again to find another one.')
+    if (!planAllows(planOf(user), buddy.kind)) return NEEDS_PLAN
+    const open = (await store.listBuddyThreads(user.id)).some((t) => t.studentId === user.id && t.kind === buddy.kind && !t.closed)
+    if (open) return no(409, 'You already have a buddy of this kind. End that chat first.')
+    const thread: BuddyThread = {
+      id: randomUUID(), studentId: user.id, buddyId: buddy.userId, buddyName: buddy.firstName, kind: buddy.kind, collegeId: buddy.collegeId,
+      interests: buddy.interests.filter((i) => search.interests.includes(i)), grade: search.grade, createdAt: Date.now(), closed: false,
+    }
+    await store.putBuddyThread(thread)
+    await store.putBuddyMessage(thread.id, { id: randomUUID(), from: 'student', text: message, ...(items.length > 0 && { items }), at: Date.now(), status: 'waiting' })
     return OK
   }
 
-  if (!isAdmin) return NOT_FOUND
-
-  if (action === 'assign') {
-    if (request.status !== 'new' && request.status !== 'assigned') return no(409, 'A buddy has already written this one.')
-    const mentor = buddyMentors().find((m) => m.email === body.buddyEmail)
-    if (!mentor) return no(400, 'Pick a buddy from the list.')
-    const student = await store.getUser(request.studentId)
-    if (student?.email === mentor.email) return no(400, "Someone can't review their own request.")
-    await store.updateBuddyRequest({ ...request, status: 'assigned', buddyEmail: mentor.email, buddyName: mentor.name, review: undefined, adminNote: undefined })
+  if (action === 'enroll') {
+    const checked = validateBuddyApplication(raw)
+    if (!checked.ok) return no(400, checked.error)
+    const old = await store.getBuddyProfile(user.id)
+    if (old?.status === 'declined') return no(409, 'This application was already answered. Email us if you think that was a mistake.')
+    // Any change is read by an adult again before students see it.
+    await store.putBuddyProfile({ ...checked.value, userId: user.id, status: 'pending', createdAt: old?.createdAt ?? Date.now() })
     return OK
   }
 
-  if (action === 'release' || action === 'send-back') {
-    if (request.status !== 'in_review' || !request.review) return no(409, 'There is no review waiting here.')
-    // A second person has to read it: that is the whole point of approving.
-    if (request.buddyEmail === user.email) return no(403, "You wrote this review, so another adult has to approve it.")
-    if (action === 'release') {
-      await store.updateBuddyRequest({ ...request, status: 'released', adminNote: undefined })
+  if (action === 'pause') {
+    const profile = await store.getBuddyProfile(user.id)
+    if (!profile || (profile.status !== 'approved' && profile.status !== 'paused')) return NOT_FOUND
+    await store.putBuddyProfile({ ...profile, status: body.paused === true ? 'paused' : 'approved' })
+    return OK
+  }
+
+  if (action === 'leave') {
+    await stopBeingABuddy(store, user)
+    return OK
+  }
+
+  const isAdmin = isBuddyAdmin(user.email)
+
+  if (action === 'admin-profile' || action === 'admin-plan') {
+    if (!isAdmin) return NOT_FOUND
+    if (action === 'admin-profile') {
+      const profile = typeof body.userId === 'string' ? await store.getBuddyProfile(body.userId) : undefined
+      if (!profile) return NOT_FOUND
+      if (profile.userId === user.id) return no(403, 'Another adult has to approve your own application.')
+      await store.putBuddyProfile({ ...profile, status: body.approve === true ? 'approved' : 'declined' })
+      return OK
+    }
+    const plan = BUDDY_PLANS.find((p) => p === body.plan)
+    const student = typeof body.email === 'string' ? await store.getUserByEmail(body.email) : undefined
+    if (!plan) return no(400, 'Pick a plan.')
+    if (!student) return no(404, 'No account has that email. They need to sign in to Kleos once first.')
+    if (plan !== 'free' && body.parentOk !== true) return no(400, 'Confirm that a parent said yes first.')
+    await store.putUser({ ...student, buddyPlan: plan })
+    return OK
+  }
+
+  // Everything below is about one chat.
+  const thread = typeof body.id === 'string' ? await store.getBuddyThread(body.id) : undefined
+  if (!thread) return NOT_FOUND
+  const side = thread.studentId === user.id ? 'student' : thread.buddyId === user.id ? 'buddy' : undefined
+  if (!side && !isAdmin) return NOT_FOUND
+
+  if (action === 'message') {
+    if (!side) return NOT_FOUND
+    if (thread.closed) return no(409, 'This chat has ended.')
+    const checked = validateBuddyMessage(body.text)
+    if (!checked.ok) return no(400, checked.error)
+    if (side === 'student' && !planAllows(planOf(user), thread.kind)) return NEEDS_PLAN
+    const mentor = side === 'buddy' ? await store.getBuddyProfile(user.id) : undefined
+    if (side === 'buddy' && mentor?.status !== 'approved' && mentor?.status !== 'paused') return no(403, 'You are not an approved buddy right now.')
+    const waiting = (await store.listBuddyMessages(thread.id)).filter((m) => m.from === side && m.status === 'waiting').length
+    if (waiting >= MAX_WAITING_MESSAGES) return no(429, 'An adult still has to read your last few messages. Try again after that.')
+    await store.putBuddyMessage(thread.id, { id: randomUUID(), from: side, text: checked.value, at: Date.now(), status: 'waiting' })
+    return OK
+  }
+
+  if (action === 'close') {
+    await store.putBuddyThread({ ...thread, closed: true })
+    return OK
+  }
+
+  if (action === 'report' && side) {
+    await store.putBuddyThread({ ...thread, reportedBy: side })
+    return OK
+  }
+
+  if (action === 'delete' && (side === 'student' || isAdmin)) {
+    await store.deleteBuddyThread(thread.id)
+    return OK
+  }
+
+  if (action === 'admin-message') {
+    if (!isAdmin) return NOT_FOUND
+    // Someone outside the chat has to read it: that is the point.
+    if (side) return no(403, 'You are in this chat, so another adult has to approve it.')
+    const message = (await store.listBuddyMessages(thread.id)).find((m) => m.id === body.messageId)
+    if (!message || message.status !== 'waiting') return no(409, 'That message has already been answered.')
+    if (body.approve === true) {
+      await store.putBuddyMessage(thread.id, { ...message, status: 'sent' })
       return OK
     }
     const note = typeof body.note === 'string' ? body.note.trim() : ''
-    if (!note || note.length > BUDDY_LIMITS.note) return no(400, `Write a short note for the buddy (up to ${BUDDY_LIMITS.note} characters).`)
+    if (!note || note.length > BUDDY_LIMITS.note) return no(400, `Write a short note about what to change (up to ${BUDDY_LIMITS.note} characters).`)
     if (hasContactDetails(note)) return no(400, "Notes can't include contact details.")
-    await store.updateBuddyRequest({ ...request, status: 'assigned', adminNote: note })
+    await store.putBuddyMessage(thread.id, { ...message, status: 'returned', note })
     return OK
   }
 
   return NOT_FOUND
 }
 
-// Part of "Delete my account". A student's requests go completely. If the
-// account was a buddy, their words and name come off every request they
-// had, and those go back to waiting for a buddy.
-export async function forgetBuddyData(store: Store, user: User): Promise<void> {
-  for (const r of await store.listBuddyRequests()) {
-    if (r.studentId === user.id) await store.deleteBuddyRequest(r.id)
-    else if (r.buddyEmail === user.email) {
-      await store.updateBuddyRequest({ ...r, status: 'new', buddyEmail: undefined, buddyName: undefined, review: undefined, adminNote: undefined })
-    }
+// Their profile goes, their open chats end, and their name and words come off.
+async function stopBeingABuddy(store: Store, user: User): Promise<void> {
+  await store.deleteBuddyProfile(user.id)
+  for (const t of await store.listBuddyThreads(user.id)) {
+    if (t.buddyId !== user.id) continue
+    for (const m of await store.listBuddyMessages(t.id)) if (m.from === 'buddy') await store.deleteBuddyMessage(t.id, m.id)
+    await store.putBuddyThread({ ...t, closed: true, buddyName: 'Your buddy' })
   }
+}
+
+// Part of "Delete my account" and "Delete everything".
+export async function forgetBuddyData(store: Store, user: User): Promise<void> {
+  await stopBeingABuddy(store, user)
+  for (const t of await store.listBuddyThreads(user.id)) if (t.studentId === user.id) await store.deleteBuddyThread(t.id)
 }

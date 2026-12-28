@@ -1,4 +1,4 @@
-# Privacy notes: Trophy Case
+# Privacy notes: Kleos
 
 This app holds a child's personal information: photos of them, their school, their wins, and a record of where they were and when. That deserves care.
 
@@ -7,12 +7,12 @@ This app holds a child's personal information: photos of them, their school, the
 Everything the user saves lives in the browser storage of the phone (or computer) they are using:
 
 - **Achievements** and **photos** are in IndexedDB, managed by Dexie
-- **There is no server database of achievements and no cloud sync.** Nothing a user writes or photographs is stored anywhere but their own device, with one exception from Phase 21: the words an invited student chooses to share with a STEAM Buddy (see that section below)
+- **There is no server database of achievements and no cloud sync.** Nothing a user writes or photographs is stored anywhere but their own device, with one exception: what a student sends in a STEAM Buddies chat (see that section below)
 - The website that serves the app only serves code. It never sees what anyone saves
 
 From Phase 5 there is an account, but it holds no achievements. See below.
 
-For everyone outside that pilot, no server holds any achievements or photos, so there is no store of children's records to protect or to be breached. That is the whole point of the design. The pilot gives up a little of it on purpose, which is why it is small, invite-only, text-only and deletes itself.
+For everyone who does not use STEAM Buddies, no server holds any achievements or photos, so there is no store of children's records to protect or to be breached. That is the whole point of the design. STEAM Buddies gives up a little of it on purpose, which is why it is text-only, read by an adult, and deletes itself.
 
 ## The one exception: AI
 
@@ -52,7 +52,7 @@ The server stores exactly this, and nothing else:
 - from Phase 6, once someone has paid: the Stripe customer id and the
   subscription's status (`active`, `canceled` and so on)
 
-That is the whole list, apart from STEAM Buddy requests (Phase 21, below). **No photos, no goal, no rankings, no IP addresses, no analytics.** The records live in Upstash Redis, reached only by the serverless functions. Vercel, the host, keeps its own ordinary short-lived request logs (time, address, path) like any web host; the app adds nothing to them.
+That is the whole list, apart from the STEAM Buddies plan, profiles and chats (Phase 22, below). **No photos, no goal, no rankings, no IP addresses, no analytics.** The records live in Upstash Redis, reached only by the serverless functions. Vercel, the host, keeps its own ordinary short-lived request logs (time, address, path) like any web host; the app adds nothing to them.
 
 "Delete my account" in Settings removes the user, their sign-ins and their usage count from the server immediately. The achievements and photos on the device are not touched by it.
 
@@ -117,19 +117,20 @@ Three AI uses are built, each only when the student taps its button:
 
 The transcript read (`api/read-photo.ts`, `mode: "transcript"`): the photo (shrunk to about 1024 px) or PDF the student picks is sent to Anthropic, only when they tap the button, after a plain warning. The file can show a name and grades, so the warning says so. The function asks for course names, grade year and level only, throws away anything else the model returns, and keeps nothing. The student confirms the list before anything is saved.
 
-### STEAM Buddy pilot (Phase 21)
+### STEAM Buddies (Phase 22, replaces the Phase 21 pilot)
 
-**This is the first time anything about an achievement is stored on the server or read by another person.** It is off unless `BUDDY_PILOT_ENABLED=1` and an admin is set, and only emails on the invite list can use it. The admin adds a student only after a parent has given written permission outside the app.
+**The only place words about an achievement are stored on the server or read by another person.** It is off unless `BUDDY_PILOT_ENABLED=1` and an admin email is set.
 
-- **Stored** (Redis `buddy:<random id>`, plus the id in the set `buddy-ids`): the account id, interest, grade, question (300 characters), and for up to 5 chosen achievements the title, category, year and description; then the buddy's email and first name, their review, the admin's note, the status and any report. Buddy, admin and student emails for the pilot are in the server's environment settings.
-- **Never sent:** photos, email (the server already has it from sign-in), name, the organisation or school field, role, result, exact date, location. The server builds its record from the named fields only, so anything extra is dropped.
-- **What we cannot stop:** a student may have typed a name or a school into a title or description. The form lets them edit the shared copy, and the preview warns them to look.
-- **Who sees it:** the admin (with the student's email) and the one assigned buddy (never the email or account id). Every review is read by an adult who did not write it before the student gets it.
-- **Contact details:** emails, phone numbers, links and usernames are refused in both directions, on the phone and on the server. This is pattern matching and will miss clever spellings, which is one more reason a person reads everything.
-- **Age:** 13 and over. Sign-in already asks, and the feature is hidden and refused for an under-13 profile.
-- **Gone:** 90 days after it was sent, or when the student deletes it, uses "Delete everything", or deletes the account. If a buddy deletes their account, their name and reviews come off and those requests go back to waiting.
+- **Looking for a buddy:** `src/lib/buddyScout.ts` reads the achievements, goal, résumé headline and year, majors and saved colleges **on the phone**. No AI. Only the interests, grade and saved college ids are sent, and the server does not keep them unless a chat starts.
+- **Stored** (Redis): `buddy-thread:<id>` (both account ids, buddy's first name and college id, shared interests, grade, ended or reported), `buddy-messages:<id>` (text, any shared achievement's title, category, year and description, status, the admin's note), `buddy-profiles` (an enrolled buddy's first name, grade or college id, interests, bio, status), sets of chat ids, and `buddyPlan` on the user.
+- **Never sent:** photos, names, the organisation or school field, role, result, exact date, scores, location. The server builds its records from named fields only, so anything extra is dropped.
+- **Who sees it:** admins read every message before delivery and see both emails. A buddy never gets the student's email, name or account id. Nobody can approve a message in a chat they are in, or their own application.
+- **What any signed-in student can see:** the first name, grade or college, interests and bio of an approved buddy they match with. The enroll form says so.
+- **Contact details** are refused in messages, bios and notes, on the phone and on the server. This is pattern matching and will miss clever spellings, which is why a person reads everything.
+- **Age:** 13 and over. Hidden and refused for an under-13 profile. An admin must confirm a parent's OK to give a student a plan.
+- **Gone:** 90 days after the last change to a chat, when the student deletes it, with "Delete everything", or with the account. When a buddy leaves, their profile, name and messages go and their chats end.
 
-**Before growing past a handful of invited families:** get legal advice on minors mentoring minors, mentor screening, and what counts as parental permission.
+**Before opening this to families you do not know:** get legal advice on minors and adults messaging minors, screening buddies (background checks for the college students, who are adults), and what counts as parental permission.
 
 ### The law, still
 

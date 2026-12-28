@@ -83,7 +83,7 @@ test('export as text and as PDF download files with the achievements in them', a
   const textDownload = page.waitForEvent('download')
   await settings.getByRole('button', { name: 'Export as text' }).click()
   const text = await textDownload
-  expect(text.suggestedFilename()).toMatch(/^trophy-case-\d{4}-\d{2}-\d{2}\.txt$/)
+  expect(text.suggestedFilename()).toMatch(/^kleos-\d{4}-\d{2}-\d{2}\.txt$/)
   const textBody = await streamToString(await text.createReadStream())
   expect(textBody).toContain('Exported win')
 

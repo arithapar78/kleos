@@ -13,9 +13,10 @@ export const HELPER_INCLUDED: string[] = [
   'The AI features: Scout, Ranked, your Me summary and résumé polish',
 ]
 
-// Not built yet. The popup says "coming soon" and promises no date.
-export const HELPER_COMING_SOON =
-  'Review by high schoolers and high school mentors ("STEAM buddies") matched to your interests'
+// Built, but only open once the server says so, so the popup points at the
+// tab that knows instead of promising it.
+export const HELPER_BUDDY_LINE =
+  'STEAM Buddies: Scout matches you with a high school mentor and opens a DM with them. The Buddies tab shows if it is open yet.'
 
 export const BETA_NOTE = "Free while Helper is in beta. You won't be charged."
 

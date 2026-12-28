@@ -6,7 +6,7 @@ import configHandler from '../../api/config'
 import { helperPaywallEnabled } from '../../server/billing'
 import {
   BETA_NOTE,
-  HELPER_COMING_SOON,
+  HELPER_BUDDY_LINE,
   HELPER_INCLUDED,
   HELPER_PLAN_PRICE,
   hasSeenPlan,
@@ -63,10 +63,10 @@ describe('T20.4 the Helper paywall switch', () => {
 })
 
 describe('T20.3 the popup wording', () => {
-  it('shows $20/month, says free in beta, and marks mentor review as coming soon', () => {
+  it('shows $20/month, says free in beta, and points at the Buddies tab for mentors', () => {
     expect(HELPER_PLAN_PRICE).toBe('$20/month')
     expect(BETA_NOTE).toContain("won't be charged")
-    expect(HELPER_COMING_SOON.toLowerCase()).toContain('mentor')
+    expect(HELPER_BUDDY_LINE.toLowerCase()).toContain('mentor')
   })
 
   it('does not list mentor review as included', () => {

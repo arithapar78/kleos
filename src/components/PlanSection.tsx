@@ -61,7 +61,7 @@ export default function PlanSection({ billing }: { billing: BillingConfig | unde
 
       {!isPro && (
         <div className="mt-3 rounded-2xl bg-ink/[0.03] p-4 ring-1 ring-line">
-          <p className="text-sm font-medium">Trophy Case Pro, {billing.priceText}</p>
+          <p className="text-sm font-medium">Kleos Pro, {billing.priceText}</p>
           <p className="mt-1 text-sm opacity-70">
             {PRO_USES_PER_WINDOW} AI uses every 5 hours instead of {FREE_USES_PER_WINDOW}. Cancel any time. Your achievements
             still stay on this device.

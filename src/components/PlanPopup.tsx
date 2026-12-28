@@ -1,6 +1,6 @@
 import { useEffect } from 'react'
 import CloseButton from './CloseButton'
-import { BETA_NOTE, HELPER_COMING_SOON, HELPER_INCLUDED, HELPER_PLAN_PRICE } from '../lib/helperPlan'
+import { BETA_NOTE, HELPER_BUDDY_LINE, HELPER_INCLUDED, HELPER_PLAN_PRICE } from '../lib/helperPlan'
 
 // The plan popup. UI only: nothing here talks to Stripe or charges anyone.
 export default function PlanPopup({ paywallEnabled, onClose }: { paywallEnabled: boolean; onClose: () => void }) {
@@ -45,9 +45,9 @@ export default function PlanPopup({ paywallEnabled, onClose }: { paywallEnabled:
           ))}
         </ul>
 
-        <h3 className="mt-4 text-sm font-semibold">Coming soon</h3>
+        <h3 className="mt-4 text-sm font-semibold">Also in this plan</h3>
         <p className="mt-2 rounded-2xl bg-ink/[0.04] p-3 text-sm text-ink/70 ring-1 ring-line" data-testid="plan-coming-soon">
-          {HELPER_COMING_SOON}. Not available yet.
+          {HELPER_BUDDY_LINE}
         </p>
 
         {paywallEnabled ? (

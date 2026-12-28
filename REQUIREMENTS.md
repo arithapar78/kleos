@@ -1253,3 +1253,72 @@ No automatic matching, live video, group sessions, chat, payments, $100 tier, ph
 - [x] T21.6 Unit: deleting the account removes every request and review; 90-day expiry; an update never brings back a deleted request.
 - [x] T21.7 E2E: ask, assign, send back, review, approve, read, delete, in one run.
 - [x] T21.8 E2E: with the pilot off, nothing about it shows.
+
+---
+
+## Phase 22: Kleos, and STEAM Buddies for real
+
+Asked for on 2026-12-28: rename Trophy Case to Kleos with a new logo, and finish STEAM Buddies. **Replaces Phase 21's Features 44 and 45** (one question, one written review, matched by hand). Feature 46's safety rules stay, and apply to every message.
+
+### What this phase does not do
+
+No payments (the plans are described, nothing is charged), no live video, no group chats, no photos in messages, no one under 13, no email or push notifications. No new library. Still 12 functions. No Supabase: the Upstash Redis already connected holds everything.
+
+### Feature 47: The name and logo
+
+- [ ] 47.1 The app, its pages, exports and Home Screen name say Kleos. The new logo is on the header, icons, hello card and exports.
+- [ ] 47.2 Nothing saved is lost. The names of the databases, storage keys and backup format inside the browser stay `trophy-case`, on purpose: changing them would make everyone's achievements disappear. Old backups still restore.
+
+### Feature 48: The Buddies tab
+
+- [ ] 48.1 A fifth tab, Buddies. Under-13 profiles see "for 13 and over". Signed out, it explains STEAM Buddies and asks for a sign-in.
+- [ ] 48.2 "What is a STEAM Buddy?" is a page: what it is, the three plans, how we keep it safe, and who can be one.
+- [ ] 48.3 When STEAM Buddies is switched off on the server, the page still shows, and says it is opening soon.
+
+### Feature 49: Look for my STEAM Buddy
+
+- [ ] 49.1 Scout looks through the achievements, résumé details, goal and college survey **on the phone**, and shows what it found: interests, each with where it came from. No AI and no network are used for this.
+- [ ] 49.2 The student can change the interests and grade before searching. Only the interests, grade and saved colleges are sent. Never achievements, name, school or scores.
+- [ ] 49.3 The server matches against approved buddies: most shared interests first, then nearest grade at or above the student's. A buddy with 5 active students is skipped.
+- [ ] 49.4 College buddies are matched only from colleges the student saved in the college survey.
+
+### Feature 50: Three plans
+
+- [ ] 50.1 **Free:** see who you are matched with. No contact.
+- [ ] 50.2 **$20:** Scout connects you with a high school buddy and opens a DM.
+- [ ] 50.3 **$50:** also a buddy who goes to a college from your list.
+- [ ] 50.4 The server checks the plan on every connect and every message. Until payments exist an admin sets the plan by hand, and must confirm a parent said yes.
+
+### Feature 51: DMs
+
+- [ ] 51.1 To start, the student writes a first message and may share up to 5 achievements, with the preview from Phase 21.
+- [ ] 51.2 Every message waits until an adult approves it. The sender sees "waiting"; the other person sees nothing until then. Nobody can approve a message in a chat they are part of.
+- [ ] 51.3 A message can be sent back with a note. Only its writer sees that.
+- [ ] 51.4 Contact details are refused in every message, both ways.
+- [ ] 51.5 Either side can end the chat or report it. One high school and one college chat at a time.
+- [ ] 51.6 The buddy never sees the student's name, email or account id.
+- [ ] 51.7 Chats are deleted 90 days after the last message, when the student deletes them, and with "Delete my account" or "Delete everything".
+
+### Feature 52: Enroll as a STEAM Buddy
+
+- [ ] 52.1 Anyone signed in and 13 or over can apply: first name, high school grade or college, interests, a short bio, agreement to the rules, and a parent's yes if under 18.
+- [ ] 52.2 Nobody is matched until an adult approves them. The form says what students will see.
+- [ ] 52.3 A buddy can pause, or leave, at any time.
+
+### Feature 53: Ready to publish
+
+- [ ] 53.1 A terms page, linked from Settings and the privacy page.
+- [ ] 53.2 If a screen crashes, a plain message and a Reload button, never a blank page. Nothing saved is touched and nothing is reported anywhere.
+- [ ] 53.3 A link preview (picture, title, description) when the address is shared, and standard browser security headers.
+
+### Phase 22 tests
+
+- [x] T22.1 Unit: Scout's reading finds the right interests and where they came from, and sends nothing else.
+- [x] T22.2 Unit: matching order, full, paused and unapproved buddies, never yourself, college only from the list.
+- [x] T22.3 Unit: free cannot connect, $20 cannot reach a college buddy, a lost plan stops messages.
+- [x] T22.4 Unit: an unapproved message never reaches the other side; nobody approves in their own chat; returned ones show only to the writer.
+- [x] T22.5 Unit: contact details refused in messages, bios and notes; strangers get 404; under 13 refused.
+- [x] T22.6 Unit: deleting an account, a chat, and 90 days.
+- [x] T22.7 E2E: enroll, approve, match on free, get a plan, connect, DM both ways.
+- [x] T22.8 E2E: switched off, the page shows and nothing is sent.
+- [x] T22.9 E2E: the terms page opens from a link and from Settings.

@@ -1,8 +1,8 @@
 import { expect, test, type Page } from '@playwright/test'
 import { openFreshApp } from './helpers/app'
 
-// Phase 21: the whole STEAM Buddy loop with made-up people. The server is
-// started with the pilot on and these emails (playwright.config.ts).
+// Phase 22: the whole STEAM Buddies loop with made-up people. The server is
+// started with it switched on and one admin (playwright.config.ts).
 
 async function signInAs(page: Page, email: string) {
   await page.evaluate(async (address) => {
@@ -23,117 +23,143 @@ async function addAchievement(page: Page, title: string, note: string) {
   await expect(page.getByTestId('achievement-card').filter({ hasText: title })).toBeVisible()
 }
 
-async function openHelper(page: Page) {
-  await page.getByRole('tab', { name: 'Helper' }).click()
-  const start = page.getByRole('button', { name: 'Try it free during beta' })
-  if (await start.isVisible()) await start.click()
-}
+const openBuddies = (page: Page) => page.getByRole('tab', { name: 'Buddies' }).click()
+const shot = (page: Page, name: string) => (process.env.SHOTS ? page.screenshot({ path: `${process.env.SHOTS}/${name}.png`, fullPage: true }) : undefined)
 
-async function openSettingsScreen(page: Page, id: string) {
-  await page.getByRole('button', { name: 'Settings' }).click()
-  await page.getByTestId(id).click()
-}
-
-const shot = (page: Page, name: string) => (process.env.SHOTS ? page.screenshot({ path: `${process.env.SHOTS}/${name}.png` }) : undefined)
-
-test('T21.7 ask, match, write, send back, approve, read, delete', async ({ page }) => {
+test('T22.7 enroll, approve, match, plan, connect, DM both ways, delete', async ({ page }) => {
+  test.setTimeout(90_000)
   await openFreshApp(page)
+
+  // Ana enrolls.
+  await signInAs(page, 'ana@example.com')
+  await openBuddies(page)
+  await shot(page, 'home')
+  await page.getByTestId('open-enroll').click()
+  await page.getByTestId('enroll-name').fill('Ana')
+  await page.getByTestId('helper-enroll-kind-school').click()
+  await page.getByTestId('helper-enroll-grade-11').click()
+  await page.getByTestId('interest-Robotics').click()
+  await page.getByTestId('enroll-about').fill('I write code for our robot and love teaching it.')
+  await page.getByTestId('enroll-agrees').check()
+  await page.getByTestId('enroll-send').click()
+  await expect(page.getByRole('alert')).toContainText('parent or guardian')
+  await page.getByTestId('enroll-parent').check()
+  await shot(page, 'enroll')
+  await page.getByTestId('enroll-send').click()
+  await expect(page.getByTestId('my-buddy-profile')).toContainText('checking your application')
+
+  // The student has to exist before a plan can be given.
   await signInAs(page, 'student@example.com')
   await addAchievement(page, 'Robotics regional at Dallin', 'I wrote the code for the arm.')
-  await openHelper(page)
-  await expect(page.getByTestId('buddy-card')).toBeVisible()
-  await shot(page, 'student-card')
 
+  await signInAs(page, 'admin@example.com')
+  await openBuddies(page)
+  await page.getByTestId('open-buddy-admin').click()
+  await page.getByTestId('admin-application').filter({ hasText: 'ana@example.com' }).getByTestId('admin-accept').click()
+  await expect(page.getByTestId('admin-application')).toContainText('Approved')
+
+  // Free: Scout finds Ana, and stops there.
   const sends: string[] = []
-  page.on('request', (r) => r.url().endsWith('/api/buddy/send') && sends.push(r.postData() ?? ''))
-  await page.getByTestId('buddy-ask').click()
-  await page.getByTestId('helper-buddy-interest-Robotics').click()
+  page.on('request', (r) => r.url().includes('/api/buddy/') && sends.push(`${r.url().split('/').pop()} ${r.postData() ?? ''}`))
+  await signInAs(page, 'student@example.com')
+  await openBuddies(page)
+  await page.getByTestId('look-for-buddy').click()
+  await expect(page.getByTestId('scout-finds')).toContainText('Robotics: Robotics regional at Dallin')
   await page.getByTestId('helper-buddy-grade-9').click()
-  await page.getByTestId('buddy-question').fill('Email me at sam@mail.com')
+  await shot(page, 'find')
+  await page.getByTestId('buddy-search').click()
+  await expect(page.getByTestId('match-school')).toContainText('Ana')
+  await expect(page.getByTestId('match-locked')).toContainText('$20/month')
+  await expect(page.getByTestId('match-start')).toHaveCount(0)
+  await shot(page, 'match-free')
+  expect(sends.join()).not.toContain('Dallin') // looking shares no achievement
+
+  await signInAs(page, 'admin@example.com')
+  await openBuddies(page)
+  await page.getByTestId('open-buddy-admin').click()
+  await page.getByTestId('plan-email').fill('student@example.com')
+  await page.getByTestId('plan-parent').check()
+  await page.getByTestId('plan-give').click()
+  await expect(page.getByTestId('admin-plan')).toContainText('is on Buddy now')
+
+  // $20: Scout connects them.
+  await signInAs(page, 'student@example.com')
+  await openBuddies(page)
+  await page.getByTestId('look-for-buddy').click()
+  await page.getByTestId('helper-buddy-grade-9').click()
+  await page.getByTestId('buddy-search').click()
+  await shot(page, 'match')
+  await page.getByTestId('match-start').click()
+  await page.getByTestId('buddy-message').fill('Email me at sam@mail.com')
   await page.getByTestId('buddy-pick').check()
   await page.getByLabel('Shared title').fill('Robotics regional')
   await page.getByTestId('buddy-preview-button').click()
   await expect(page.getByRole('alert')).toContainText("can't include an email")
-  await page.getByTestId('buddy-question').fill('What should I build next?')
-  await shot(page, 'student-form')
+  await page.getByTestId('buddy-message').fill('What should I build next?')
   await page.getByTestId('buddy-preview-button').click()
-  await expect(page.getByTestId('buddy-shared')).toContainText('I wrote the code for the arm.')
   await expect(page.getByTestId('buddy-shared')).not.toContainText('Dallin')
-  expect(sends).toHaveLength(0) // nothing has left the phone yet
-  await shot(page, 'student-preview')
+  await shot(page, 'preview')
+  expect(sends.filter((s) => s.startsWith('connect'))).toHaveLength(0) // nothing sent yet
   await page.getByTestId('buddy-send').click()
-  await expect(page.getByTestId('buddy-status')).toContainText('picking your buddy')
-  expect(sends).toHaveLength(1)
-  expect(sends[0]).not.toContain('Dallin')
-  // The saved achievement still has its own title.
-  await page.getByRole('tab', { name: 'Achievements' }).click()
-  await expect(page.getByText('Robotics regional at Dallin')).toBeVisible()
+  await page.getByTestId('buddy-chat-row').click()
+  await expect(page.getByTestId('buddy-messages')).toContainText('Waiting for an adult')
+  expect(sends.join()).not.toContain('Dallin')
+
+  // Ana sees nothing until an adult has read it.
+  await signInAs(page, 'ana@example.com')
+  await openBuddies(page)
+  await expect(page.getByTestId('buddy-chat-row')).toContainText('being checked')
 
   await signInAs(page, 'admin@example.com')
-  await openSettingsScreen(page, 'open-buddy-admin')
-  const row = page.getByTestId('buddy-admin-item').filter({ hasText: 'student@example.com' })
-  await expect(row.getByTestId('buddy-select')).not.toContainText('Leo') // Art only
-  await row.getByTestId('buddy-select').selectOption('ana@example.com')
-  await row.getByTestId('buddy-assign').click()
-  await expect(row).toContainText('With the buddy')
+  await openBuddies(page)
+  await page.getByTestId('open-buddy-admin').click()
+  await expect(page.getByTestId('admin-message')).toContainText('What should I build next?')
   await shot(page, 'admin')
+  await page.getByTestId('admin-approve').click()
+  await expect(page.getByText('All read.')).toBeVisible()
 
   await signInAs(page, 'ana@example.com')
-  await openSettingsScreen(page, 'open-buddy-inbox')
-  await expect(page.getByRole('dialog', { name: 'Buddy inbox' })).not.toContainText('student@example.com')
-  await page.getByTestId('buddy-standsOut').fill('You owned the arm code.')
-  await page.getByTestId('buddy-missing').fill('How did you test it?')
-  await page.getByTestId('buddy-nextStep').fill('Log one test a week.')
-  await shot(page, 'buddy')
-  await page.getByTestId('buddy-submit').click()
-  await expect(page.getByText('Sent to the admin to check.')).toBeVisible()
-
-  await signInAs(page, 'student@example.com')
-  await openHelper(page)
-  await expect(page.getByTestId('buddy-status')).toContainText('An adult is checking it')
-  await expect(page.getByTestId('buddy-card')).not.toContainText('You owned the arm code.')
+  await openBuddies(page)
+  await page.getByTestId('buddy-chat-row').click()
+  await expect(page.getByTestId('buddy-messages')).toContainText('I wrote the code for the arm.')
+  await expect(page.getByTestId('buddy-chat')).not.toContainText('student@example.com')
+  await page.getByTestId('chat-box').fill('A gripper. Log every test you run.')
+  await page.getByTestId('chat-send').click()
+  await expect(page.getByTestId('buddy-messages')).toContainText('Waiting for an adult')
 
   await signInAs(page, 'admin@example.com')
-  await openSettingsScreen(page, 'open-buddy-admin')
-  await row.getByTestId('buddy-note').fill('Say what to log.')
-  await row.getByTestId('buddy-send-back').click()
-  await expect(row).toContainText('With the buddy')
-
-  await signInAs(page, 'ana@example.com')
-  await openSettingsScreen(page, 'open-buddy-inbox')
-  await expect(page.getByTestId('buddy-admin-note')).toContainText('Say what to log.')
-  await page.getByTestId('buddy-nextStep').fill('Log one test a week: what broke and why.')
-  await page.getByTestId('buddy-submit').click()
-  await expect(page.getByText('Sent to the admin to check.')).toBeVisible()
-
-  await signInAs(page, 'admin@example.com')
-  await openSettingsScreen(page, 'open-buddy-admin')
-  await row.getByTestId('buddy-release').click()
-  await expect(row).toContainText('Done')
+  await openBuddies(page)
+  await page.getByTestId('open-buddy-admin').click()
+  await page.getByTestId('admin-approve').click()
+  await expect(page.getByText('All read.')).toBeVisible()
 
   await signInAs(page, 'student@example.com')
-  await openHelper(page)
-  await expect(page.getByTestId('buddy-review')).toContainText('what broke and why')
-  await expect(page.getByTestId('buddy-card')).toContainText('From Ana, your Robotics buddy')
-  await shot(page, 'student-review')
-  await page.getByTestId('buddy-request').getByRole('button', { name: 'Delete' }).click()
-  await page.getByRole('alertdialog').or(page.getByRole('dialog')).getByRole('button', { name: 'Delete' }).click()
-  await expect(page.getByTestId('buddy-request')).toHaveCount(0)
+  await openBuddies(page)
+  await page.getByTestId('buddy-chat-row').click()
+  await expect(page.getByTestId('buddy-messages')).toContainText('A gripper.')
+  await shot(page, 'chat')
+  await page.getByRole('button', { name: 'Delete chat' }).click()
+  await page.getByRole('dialog').getByRole('button', { name: 'Delete', exact: true }).click()
+  await expect(page.getByTestId('buddy-chat-row')).toHaveCount(0)
+  await expect(page.getByTestId('look-for-buddy')).toBeVisible()
 })
 
-test('Delete everything also removes what was shared', async ({ page }) => {
+test('a college student enrolls, and Delete everything takes the application off the server', async ({ page }) => {
   await openFreshApp(page)
-  await signInAs(page, 'student2@example.com')
+  await signInAs(page, 'tia@example.com')
   await addAchievement(page, 'Art show', 'Two paintings.')
-  await openHelper(page)
-  await page.getByTestId('buddy-ask').click()
-  await page.getByTestId('helper-buddy-interest-Art').click()
-  await page.getByTestId('helper-buddy-grade-8').click()
-  await page.getByTestId('buddy-question').fill('What next?')
-  await page.getByTestId('buddy-pick').check()
-  await page.getByTestId('buddy-preview-button').click()
-  await page.getByTestId('buddy-send').click()
-  await expect(page.getByTestId('buddy-status')).toBeVisible()
+  await openBuddies(page)
+  await page.getByTestId('open-enroll').click()
+  await page.getByTestId('enroll-name').fill('Tia')
+  await page.getByTestId('helper-enroll-kind-college').click()
+  await page.getByTestId('enroll-college-search').fill('tufts')
+  await page.getByRole('button', { name: /Tufts University/ }).click()
+  await page.getByTestId('interest-Art').click()
+  await page.getByTestId('enroll-about').fill('I paint and study design.')
+  await page.getByTestId('enroll-agrees').check()
+  await page.getByTestId('enroll-parent').check()
+  await page.getByTestId('enroll-send').click()
+  await expect(page.getByTestId('my-buddy-profile')).toBeVisible()
   await page.getByRole('button', { name: 'Settings' }).click()
   await page.getByRole('button', { name: /Delete everything/ }).click()
   await page.getByLabel('Type DELETE to confirm').fill('DELETE')
@@ -141,17 +167,7 @@ test('Delete everything also removes what was shared', async ({ page }) => {
   await expect(page.getByRole('status')).toContainText('Everything has been deleted.')
   const left = await page.evaluate(async () => {
     const res = await fetch('/api/buddy/me', { method: 'POST', headers: { authorization: `Bearer ${localStorage.getItem('trophy-case.session')}` } })
-    return ((await res.json()) as { mine: unknown[] }).mine.length
+    return ((await res.json()) as { profile?: unknown }).profile
   })
-  expect(left).toBe(0)
-})
-
-test('someone not invited sees nothing about it', async ({ page }) => {
-  await openFreshApp(page)
-  await signInAs(page, 'stranger@example.com')
-  await openHelper(page)
-  await expect(page.getByTestId('helper-start')).toBeVisible()
-  await expect(page.getByTestId('buddy-card')).toHaveCount(0)
-  await page.getByRole('button', { name: 'Settings' }).click()
-  await expect(page.getByTestId('buddy-section')).toHaveCount(0)
+  expect(left).toBeUndefined()
 })

@@ -1,14 +1,15 @@
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import { AccountError } from '../lib/account'
-import type { BuddyAsk, BuddyReview } from '../lib/buddyTypes'
+import { useCollegeName } from '../lib/buddyClient'
+import { BUDDY_INTERESTS, type BuddyItem, type BuddyKind } from '../lib/buddyTypes'
 
-// Pieces the student, buddy and admin screens share.
+// Pieces the STEAM Buddies screens share.
 
 // Runs one server call: disables the buttons while it works, shows what went wrong.
 export function useBuddyAction() {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string>()
-  async function run(work: () => Promise<void>): Promise<boolean> {
+  async function run(work: () => Promise<unknown>): Promise<boolean> {
     setBusy(true)
     setError(undefined)
     try {
@@ -29,36 +30,49 @@ export function BuddyError({ children }: { children?: string }) {
   return <p role="alert" className="rounded-2xl bg-red-600/10 p-3 text-sm text-red-600">{children}</p>
 }
 
-// Exactly what was, or will be, shared.
-export function SharedWords({ ask }: { ask: BuddyAsk }) {
+// "grade 11" or "Tufts University, MA"
+export function WhoTheyAre({ kind, grade, collegeId }: { kind: BuddyKind; grade?: number; collegeId?: string }) {
+  const college = useCollegeName(kind === 'college' ? collegeId : undefined)
+  return <>{kind === 'college' ? `Student at ${college}` : `High school student${grade ? `, grade ${grade}` : ''}`}</>
+}
+
+export function InterestPicker({ picked, onChange }: { picked: string[]; onChange: (next: string[]) => void }) {
   return (
-    <div className="flex flex-col gap-3" data-testid="buddy-shared">
-      <p className="text-sm text-ink/70">Grade {ask.grade} · {ask.interest}</p>
-      <p className="break-words font-semibold">{ask.question}</p>
-      <ul className="flex flex-col gap-2">
-        {ask.items.map((item, i) => (
-          <li key={i} className="rounded-xl bg-surface-2 p-3 text-sm">
-            <p className="break-words font-semibold">{item.title}</p>
-            <p className="text-xs text-ink/70">{item.category} · {item.year}</p>
-            {item.description && <p className="mt-1 whitespace-pre-wrap break-words">{item.description}</p>}
-          </li>
-        ))}
-      </ul>
+    <div className="flex flex-wrap gap-2">
+      {BUDDY_INTERESTS.map((i) => {
+        const on = picked.includes(i)
+        return (
+          <button key={i} type="button" aria-pressed={on} data-testid={`interest-${i}`}
+            onClick={() => onChange(on ? picked.filter((p) => p !== i) : [...picked, i])}
+            className={`min-h-11 rounded-pill px-4 text-sm font-medium ring-1 ${on ? 'bg-accent text-accent-on ring-accent' : 'bg-surface ring-line active:bg-ink/5'}`}>
+            {i}
+          </button>
+        )
+      })}
     </div>
   )
 }
 
-export function ReviewWords({ review }: { review: BuddyReview }) {
-  const boxes = [['What stands out', review.standsOut], ['What is missing', review.missing], ['One next step', review.nextStep]]
+export function SharedItems({ items }: { items: BuddyItem[] }) {
   return (
-    <dl className="flex flex-col gap-3" data-testid="buddy-review">
-      {boxes.map(([label, text]) => (
-        <div key={label}>
-          <dt className="label-mono">{label}</dt>
-          <dd className="mt-1 whitespace-pre-wrap break-words">{text}</dd>
-        </div>
+    <ul className="flex flex-col gap-2">
+      {items.map((item, i) => (
+        <li key={i} className="rounded-xl bg-surface-2 p-3 text-sm text-ink">
+          <p className="break-words font-semibold">{item.title}</p>
+          <p className="text-xs text-ink/70">{item.category} · {item.year}</p>
+          {item.description && <p className="mt-1 whitespace-pre-wrap break-words">{item.description}</p>}
+        </li>
       ))}
-    </dl>
+    </ul>
+  )
+}
+
+export function CheckRow({ checked, onChange, testId, children }: { checked: boolean; onChange: (on: boolean) => void; testId: string; children: ReactNode }) {
+  return (
+    <label className="flex min-h-11 items-start gap-3 text-sm">
+      <input type="checkbox" checked={checked} onChange={(e) => onChange(e.target.checked)} data-testid={testId} className="mt-0.5 h-5 w-5 shrink-0 accent-accent" />
+      <span>{children}</span>
+    </label>
   )
 }
 

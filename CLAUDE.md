@@ -4,7 +4,7 @@ Read this before doing anything in this repo. Then read [REQUIREMENTS.md](REQUIR
 
 ## What this project is
 
-Trophy Case: a phone-first app where a student (or a parent) photographs an achievement, saves it to a timeline, and later asks AI which achievements matter most for a goal. See [README.md](README.md) for the full picture and [REQUIREMENTS.md](REQUIREMENTS.md) for exactly what each phase includes.
+Kleos: a phone-first app where a student (or a parent) photographs an achievement, saves it to a timeline, and later asks AI which achievements matter most for a goal. See [README.md](README.md) for the full picture and [REQUIREMENTS.md](REQUIREMENTS.md) for exactly what each phase includes.
 
 **This is a fresh start.** An earlier version of this app lives in git history (a Next.js server with a SQLite file). None of that code is used. Do not copy it back. The ideas carried over; the code did not.
 
@@ -106,9 +106,9 @@ This app holds a child's personal data. Read [PRIVACY.md](PRIVACY.md) before cha
 
 ## Founder & Company Context
 
-Ari is the founder of Trophy Case and the final decision-maker on everything, product and code. This role is permanent.
+Ari is the founder of Kleos and the final decision-maker on everything, product and code. This role is permanent.
 
-Trophy Case is now being explored as a potential real company, not only a learning project. That means the work is not just writing code: help evaluate product-market fit, users, competitors, business opportunities, and product strategy too.
+Kleos is now being explored as a potential real company, not only a learning project. That means the work is not just writing code: help evaluate product-market fit, users, competitors, business opportunities, and product strategy too.
 
 When evidence suggests an idea may be weak, challenge Ari's assumptions and say so plainly rather than agreeing to be agreeable. Ari is the decision-maker, not an oracle to be flattered.
 

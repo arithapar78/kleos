@@ -1,4 +1,6 @@
-# Trophy Case: handoff for the next Claude chat
+# Kleos (was Trophy Case): handoff for the next Claude chat
+
+**Renamed to Kleos on 2026-12-28 (Phase 22, at the end of this file).** Older sections still say Trophy Case. The repo, the web address and every storage name inside the browser are still `trophy-case`; do not "finish" the rename there, or people lose their achievements.
 
 Read this first, then [CLAUDE.md](CLAUDE.md) (the rules), then [REQUIREMENTS.md](REQUIREMENTS.md) (the contract). This file says where the project stands, how it is built and deployed, what is half-done, and exactly what comes next. Last updated 2026-12-06 (Phase 18 built).
 
@@ -60,6 +62,7 @@ Trophy Case is a phone-first web app. A student (13 to 18) or a parent photograp
 | 18. Headshot, résumé details, résumé PDF (2 pages max) | Built and tested, **committed locally, not pushed, not phone-checked** | see Phase 18 below |
 | 20. High School Helper (beta): steps (a) tabs, (b) plan popup, (c) college data, (d) intake done; Phase 20 built through step (f): see the Phase 20 section for what it does and what is left | Done, pushed and phone-checked | see Phase 20 below |
 | 21. STEAM Buddy pilot, new look and logo | Built and tested, pilot **switched off** until people and permissions are ready, **not phone-checked** | see Phase 21 below |
+| 22. Kleos, and STEAM Buddies for real | Built and tested, buddies **switched off until two Vercel settings are added**, **not phone-checked** | see Phase 22 below |
 | Later. Store wrappers: Amazon Appstore, Apple App Store | Planned | |
 
 Every phase gets a numbered section in REQUIREMENTS.md before the code (Phases 0 to 5 are there). Checkboxes are for Ari to tick on the phone.
@@ -396,3 +399,17 @@ Requirements: REQUIREMENTS.md Phase 21. Privacy: the STEAM Buddy section of PRIV
 - **Known limits:** contact details are caught by pattern matching, so an adult must still read everything. Nobody is emailed when something is waiting: the admin and buddies have to open the app.
 - Older tests that named the old page colours, the old what's-new id and the number of Playwright servers were updated to match.
 
+
+## Phase 22: Kleos, and STEAM Buddies (2026-12-28, version 3.0.0)
+
+Requirements: REQUIREMENTS.md Phase 22. It replaces Phase 21's ask-and-review flow; that code and its tests were rewritten, not skipped, because the requirement changed.
+
+- **Logo:** drawn by `scripts/build-logo.mjs` (SVGs in `design/`, PNGs in `public/`). Change the script, never the PNGs.
+- **How a match happens:** `src/lib/buddyScout.ts` reads the phone (no AI, no network), the student checks it, `match` on the server ranks approved buddies (`rankBuddies` in `server/buddy.ts`), `connect` opens a chat. Every message waits for an admin.
+- **Plans:** `buddyPlan` on the user (`free`, `buddy`, `college`), prices and wording in `src/lib/buddyTypes.ts`. An admin sets it in the app for now. When payments are built, the Stripe webhook should set the same field; nothing else needs to change.
+- **To switch it on:** in Vercel set `BUDDY_PILOT_ENABLED=1` and `BUDDY_ADMIN_EMAILS` (two adults if possible), redeploy. Then Buddies tab, Run STEAM Buddies. The old `BUDDY_STUDENT_EMAILS` and `BUDDY_MENTORS` are gone.
+- **No Supabase.** Upstash Redis holds it all (key names in the comment above `redisStore`). Worth revisiting only if chats need live delivery or thousands of buddies.
+- **Known limits:** nobody is notified when a message is waiting, so admins and buddies have to open the app; it refreshes every 30 seconds while open. Contact details are caught by pattern matching. The admin list loads every chat, fine for hundreds.
+- **Also new:** `terms.html`, `CrashScreen.tsx`, link preview (`share.png`), security headers in `vercel.json`.
+- **Vercel still at 12 of 12 functions.**
+- **Left:** phone check; rename the app to Kleos on Google's sign-in screen (Google Auth Platform, Branding); a lawyer's look at terms, privacy and the parent permission; a custom domain; trademark check on the name.

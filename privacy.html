@@ -22,19 +22,19 @@
          itself is plain HTML: it reads fine with no JavaScript at all, which
          is what a parent or Google's reviewers opening a link need. -->
     <link rel="stylesheet" href="/src/index.css" />
-    <title>Privacy policy · Trophy Case</title>
+    <title>Privacy policy · Kleos</title>
   </head>
   <!-- Keep this page and PRIVACY.md saying the same thing. When one changes,
        change the other in the same commit. -->
   <body>
     <main class="mx-auto max-w-2xl px-4 pb-16 pt-6 leading-relaxed" data-testid="privacy-page">
-      <a href="/" class="text-sm font-medium text-accent-ink underline underline-offset-2">← Back to Trophy Case</a>
+      <a href="/" class="text-sm font-medium text-accent-ink underline underline-offset-2">← Back to Kleos</a>
 
       <h1 class="mt-4 text-3xl font-bold tracking-tight">Privacy policy</h1>
-      <p class="mt-1 text-sm text-ink/60">Last changed December 27, 2026</p>
+      <p class="mt-1 text-sm text-ink/60">Last changed December 28, 2026</p>
 
       <p class="mt-5">
-        Trophy Case is an app for saving your achievements and getting advice on them. It is a small independent project, and
+        Kleos (called Trophy Case until December 2026) is an app for saving your achievements and getting advice on them. It is a small independent project, and
         it was built so that it knows as little about you as possible. This page says exactly what it keeps, where, and who
         else sees anything.
       </p>
@@ -42,7 +42,7 @@
       <section class="mt-8 rounded-[var(--radius-sheet)] bg-surface p-5 shadow-card">
         <h2 class="text-lg font-semibold">The short version</h2>
         <ul class="mt-2 list-disc space-y-1 pl-5">
-          <li>Your achievements and photos stay on your own phone or computer. The one exception is the STEAM Buddy pilot: if you are invited and choose to share some achievements with a mentor, our server keeps the words you shared until you delete them or 90 days pass. Never photos.</li>
+          <li>Your achievements and photos stay on your own phone or computer. The one exception is STEAM Buddies: if you message a buddy, our server keeps the messages, and the words of any achievement you put in one, until you delete the chat or 90 days pass. Never photos.</li>
           <li>If you sign in, our server keeps your email address and a few details needed to run your account.</li>
           <li>The AI only sees something when you ask it to. Then it goes to Anthropic, the company that makes the AI, to get the answer.</li>
           <li>No ads, no tracking, no analytics. We never sell or share your information.</li>
@@ -53,7 +53,7 @@
       <h2 class="mt-8 text-xl font-semibold">What stays on your device</h2>
       <p class="mt-2">
         Every achievement, photo, goal, ranking, profile summary, headshot, résumé detail, Scout conversation and High School Helper answer (grades, test scores, courses, majors, preferences, saved colleges) is stored in your browser's own storage on the
-        device you are using. It is not stored on our server and there is no cloud copy, except what you choose to share with a STEAM Buddy (below). That also means that if you delete the
+        device you are using. It is not stored on our server and there is no cloud copy, except what you choose to send a STEAM Buddy (below). That also means that if you delete the
         app's data or lose the device without a backup, it is gone. Settings has "Back up everything", which makes a file you
         keep wherever you like. We never see that file.
       </p>
@@ -77,7 +77,7 @@
       <ul class="mt-2 list-disc space-y-1 pl-5">
         <li>a random id for your account</li>
         <li>your email address, as confirmed by Google</li>
-        <li>your plan (every account is on the free plan today)</li>
+        <li>your plan, and your STEAM Buddies plan</li>
         <li>when you made the account</li>
         <li>sign-in codes that keep you signed in, which expire after 90 days</li>
         <li>the times you used the AI in the last 5 hours, which delete themselves. They are counted only to stop anyone abusing the service.</li>
@@ -85,23 +85,22 @@
         <li>if you are a parent and give permission for AI to be used for a child under 13: a random id for that child's profile, when you gave permission, and which version of the wording you agreed to. Never the child's name or birth date.</li>
       </ul>
       <p class="mt-2">
-        That is the whole list, unless you use STEAM Buddy (next section). No photos, no goal, no conversations. Our host, Vercel, keeps ordinary
+        That is the whole list, unless you use STEAM Buddies (next section). No photos, no goal, no conversations. Our host, Vercel, keeps ordinary
         short-lived server logs (such as the time of a request and the address it came from), like every website.
       </p>
 
-      <h2 class="mt-8 text-xl font-semibold" data-testid="privacy-buddy">STEAM Buddy (a small pilot, by invitation)</h2>
+      <h2 class="mt-8 text-xl font-semibold" data-testid="privacy-buddy">STEAM Buddies</h2>
       <p class="mt-2">
-        Invited students aged 13 and older can ask a high school mentor for feedback. A parent gives written permission first.
-        This is the only part of Trophy Case where something you wrote about your achievements is kept on our server and read by
-        other people. Nothing is sent until you have seen exactly what it is and tapped Send.
+        Students aged 13 and older can be matched with an older student and message them. This is the only part of Kleos where
+        something you wrote is kept on our server and read by other people. A parent has to say yes before a student under 18 can message anyone.
       </p>
       <ul class="mt-2 list-disc space-y-1 pl-5">
-        <li><strong>What is sent and kept:</strong> your interest, your grade, your question, and for each achievement you pick (up to 5) its title, category, year and description. You can change that copy first.</li>
-        <li><strong>What is never sent:</strong> photos, your name, the school or organisation box, the exact date, or your location. If you typed a name or a school into a title or description, take it out before you send.</li>
-        <li><strong>Who reads it:</strong> the adult running the pilot, who also sees your account email, and the one mentor they choose. The mentor never sees your email.</li>
-        <li><strong>What comes back:</strong> the mentor's written review, after an adult has read and approved it, with the mentor's first name. There is no chat, and messages with contact details in them are refused.</li>
-        <li><strong>How long:</strong> 90 days from the day you send it, then it is deleted. You can delete it sooner on the Helper tab. "Delete my account" and "Delete everything" remove it too.</li>
-        <li>For mentors, we also keep the reviews they write, and their email and first name for as long as they are in the pilot.</li>
+        <li><strong>Looking for a buddy:</strong> Scout reads your achievements, résumé details, goal and college survey on your own device. Only your interests, your grade and the colleges you saved are sent, and they are not kept.</li>
+        <li><strong>What a chat keeps:</strong> the messages, the interests you share, your grade, and for any achievement you add (up to 5) its title, category, year and description. You see exactly what a first message contains before it goes.</li>
+        <li><strong>What is never sent:</strong> photos, your name, the school or organisation box, exact dates, or your location. If you type a name or a school into a message, take it out before you send.</li>
+        <li><strong>Who reads it:</strong> an adult who runs STEAM Buddies reads every message before it is delivered, and can see both account emails. Your buddy sees only your messages, grade and shared interests, never your email. Messages with contact details in them are refused.</li>
+        <li><strong>How long:</strong> 90 days after the last message, then it is deleted. A student can delete a chat sooner in the Buddies tab. "Delete my account" and "Delete everything" remove your chats too.</li>
+        <li><strong>If you enroll as a buddy:</strong> we keep your first name, grade or college, interests and bio until you stop. Signed-in students you match with see them. The adult who checks your application also sees your email.</li>
       </ul>
 
       <h2 class="mt-8 text-xl font-semibold">Who else sees anything</h2>
@@ -124,7 +123,7 @@
       </p>
       <h3 class="mt-4 font-semibold">Google, for signing in</h3>
       <p class="mt-1">
-        "Continue with Google" means Google knows you signed in to Trophy Case, and tells us your email address. We keep only the
+        "Continue with Google" means Google knows you signed in to Kleos, and tells us your email address. We keep only the
         email. Nothing about your achievements goes to Google.
       </p>
 
@@ -145,7 +144,7 @@
       <ul class="mt-2 list-disc space-y-1 pl-5">
         <li>Your account: Settings, then "Delete my account". It is removed from our server straight away.</li>
         <li>Everything on your device: Settings, then "Delete everything".</li>
-        <li>Anything you shared with a STEAM Buddy: the Helper tab, then "Delete". Deleting your account removes it as well.</li>
+        <li>A STEAM Buddies chat: open it in the Buddies tab, then "Delete chat". Deleting your account removes them all.</li>
         <li>Or email us and we will delete your account for you. We cannot reach anything on your device.</li>
       </ul>
 
@@ -156,7 +155,8 @@
       </p>
       <p class="mt-2">
         Questions or requests:
-        <a href="mailto:ariquery@gmail.com" class="font-medium text-accent-ink underline underline-offset-2">ariquery@gmail.com</a>
+        <a href="mailto:ariquery@gmail.com" class="font-medium text-accent-ink underline underline-offset-2">ariquery@gmail.com</a>.
+        See also the <a href="/terms.html" class="font-medium text-accent-ink underline underline-offset-2">terms</a>.
       </p>
     </main>
   </body>

@@ -83,7 +83,7 @@ export default function HelloCard({ kind, name, askName, onDone }: Props) {
             {greeting(typed)}
           </h2>
           <p className="mt-1 text-panel-ink/85">
-            {isWelcome ? 'Welcome to Trophy Case, a place to keep every win, big or small.' : "Here's what's new."}
+            {isWelcome ? 'Welcome to Kleos, a place to keep every win, big or small.' : "Here's what's new."}
           </p>
         </div>
 
