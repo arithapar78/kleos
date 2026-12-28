@@ -13,6 +13,15 @@ import type { Store, User } from './store.js'
 // version they saw.
 export const CONSENT_VERSION = '2026-11-25'
 
+// Off since 2026-12-28 (Vishal). Two tick boxes are not one of the ways
+// COPPA lists for checking that it really is a parent (16 CFR 312.5(b)).
+// Do not set this to 1 until one of those ways is built.
+export function under13AiEnabled(): boolean {
+  return process.env.UNDER13_AI_ENABLED === '1'
+}
+
+export const UNDER13_OFF_MESSAGE = "AI isn't available for children under 13. Saving achievements still works."
+
 export const CONSENT_NEEDED_MESSAGE =
   "A parent needs to give permission before AI can be used for this child. Open Settings, then Family."
 
@@ -25,6 +34,7 @@ export type ConsentCheck = { ok: true } | { ok: false; status: number; code: str
 
 export async function checkChildConsent(store: Store, user: User, req: IncomingMessage): Promise<ConsentCheck> {
   if (header(req, 'x-profile-under-13') !== '1') return { ok: true }
+  if (!under13AiEnabled()) return { ok: false, status: 403, code: 'consent', message: UNDER13_OFF_MESSAGE }
   const profileId = header(req, 'x-profile-id')
   if (!isValidProfileId(profileId)) return { ok: false, status: 400, code: 'profile', message: 'That profile could not be recognised.' }
   if (await store.getConsent(user.id, profileId)) return { ok: true }
@@ -47,6 +57,7 @@ export async function applyConsentRequest(store: Store, user: User, body: unknow
     return { ok: true }
   }
   if (b.action === 'consent') {
+    if (!under13AiEnabled()) return { ok: false, message: UNDER13_OFF_MESSAGE }
     if (b.isParentAndAdult !== true || b.agrees !== true) return { ok: false, message: 'Both boxes need to be ticked.' }
     await store.putConsent(user.id, b.profileId, { at: now, version: CONSENT_VERSION })
     return { ok: true }

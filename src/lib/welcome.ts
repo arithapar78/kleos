@@ -14,7 +14,7 @@ export const WHATS_NEW = {
     { title: 'STEAM Buddies', text: 'A new tab. Scout finds an older student who likes what you like, and you can enroll to be a buddy yourself. See what it is and how we keep it safe.' },
     { title: 'Your résumé', text: 'The top of the Me tab is now your résumé: add a profile photo, fill in your details, and export a clean PDF. Polish with AI tidies the wording and shows you every change before anything is used.' },
     { title: 'Light or dark', text: 'Tap the sun or moon next to Settings to switch between light and dark.' },
-    { title: 'Family', text: 'Keep a separate trophy case for each of your kids. Settings, then Family. For a child under 13, AI stays off until you give permission.' },
+    { title: 'Family', text: 'Keep a separate trophy case for each of your kids. Settings, then Family. For a child under 13, AI is off.' },
     { title: 'AI credits', text: 'Each account gets a monthly allowance of AI credits. See how many are left in Settings. They refill on the 1st.' },
     { title: 'Export your profile', text: 'On the Me tab: one file with who you are, every achievement, and your photos at the bottom as proof. Open it and print to PDF.' },
     { title: 'The Me tab', text: 'Everything you have done on one page, a short read on your strengths, and a card you can save as a picture.' },

@@ -101,6 +101,8 @@ The server also keeps how many AI credits an account has used this month (Redis 
 
 ### Family profiles and a parent's permission (Phase 15)
 
+**The permission part is switched off since 2026-12-28: no AI for under-13 profiles at all.** What follows describes the code behind the switch.
+
 A phone can hold a trophy case per child. Each profile is its own database on the phone; the list of profiles (random id, first name, birth month and year) is in the phone's localStorage. **None of that is sent anywhere.** With an AI request the phone sends only the open profile's random id and whether that child is under 13. For an under-13 profile the server refuses the AI unless the signed-in account has a permission record for that id: `consent:<user id>:<profile id>` = when, and the wording version. Withdrawing deletes the record; deleting the account deletes all of them. privacy.html says the same in plain words.
 
 **Before marketing to parents of young kids:** have a lawyer confirm the permission flow meets the amended COPPA rule's verifiable parental consent requirement. A ticked box from a signed-in account may not be enough by itself.
@@ -138,8 +140,8 @@ Added to privacy.html: Vercel and Upstash by name, Anthropic's 30-day deletion, 
 
 Still open, and only a person can close them:
 
-- **COPPA consent for under 13.** The tick box in Settings, Family is not one of the methods listed in 16 CFR 312.5(b). Until a listed method is in place, AI for an under-13 profile is a legal risk.
-- **COPPA notice** must name the operator with a postal address, phone number and email. privacy.html has only the email.
+- **COPPA consent for under 13: closed by switching it off (2026-12-28).** The tick box was not one of the methods in 16 CFR 312.5(b), so the server now refuses all AI for an under-13 profile (`under13AiEnabled()` in `server/consent.ts`). Do not turn it on before a listed method is built.
+- **COPPA notice** must name the operator with a postal address, phone number and email. privacy.html has the name, phone and email. The postal address is still missing.
 - **COPPA also wants** a written information security program (312.8).
 - **Background checks.** Massachusetts G.L. c.6 s.172H makes organizations primarily engaged in programs for children run a CORI check before accepting an employee or volunteer. Ask a lawyer whether STEAM Buddies counts; act as if it does until then.
 - **App stores.** Texas's app store age law is in force; more states start in 2027. It matters when Kleos goes into an app store.

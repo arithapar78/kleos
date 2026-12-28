@@ -51,37 +51,17 @@ test('T15.3 a child gets a separate case; switching back keeps the original; rem
   await expect(page.getByTestId('family-profile')).toHaveCount(1)
 })
 
-test('T15.4 under 13: AI refused until a parent gives permission, and again after withdrawing', async ({ page }) => {
+test('T15.4 under 13: AI is refused and no permission is offered, but saving works', async ({ page }) => {
   await signInForTest(page, 'parent')
   await addChild(page, 'Maya', '2018')
+  await expect(page.getByTestId('child-consent')).toContainText('AI is off for children under 13')
+  await expect(page.getByTestId('child-consent').getByRole('button')).toHaveCount(0)
   await page.getByTestId('switch-Maya').click()
   await expect(page.getByTestId('case-label')).toHaveText(/Maya's case/)
-
-  const askScout = async () => {
-    await page.getByRole('tab', { name: 'Scout', exact: true }).click()
-    await page.getByRole('textbox').last().fill('What next?')
-    await page.getByRole('button', { name: 'Send' }).click()
-  }
-  await askScout()
-  await expect(page.getByText('A parent needs to give permission')).toBeVisible()
-
-  await page.getByRole('button', { name: 'Settings' }).click()
-  const maya = page.getByTestId('family-profile').filter({ hasText: 'Maya' })
-  await maya.getByTestId('start-consent').click()
-  await expect(maya.getByTestId('give-consent')).toBeDisabled()
-  await maya.getByTestId('consent-parent').check()
-  await maya.getByTestId('consent-agree').check()
-  await maya.getByTestId('give-consent').click()
-  await expect(maya.getByTestId('child-consent')).toContainText('AI allowed by you')
-  await page.keyboard.press('Escape')
-
-  await askScout()
-  await expect(page.getByTestId('scout-reply').last()).toContainText('MOCK')
-
-  await page.getByRole('button', { name: 'Settings' }).click()
-  await maya.getByTestId('withdraw-consent').click()
-  await expect(maya.getByTestId('start-consent')).toBeVisible()
-  await page.keyboard.press('Escape')
-  await askScout()
-  await expect(page.getByText('A parent needs to give permission').last()).toBeVisible()
+  await addQuick(page, 'Spelling bee')
+  await page.getByRole('tab', { name: 'Scout', exact: true }).click()
+  await page.getByRole('textbox').last().fill('What next?')
+  await page.getByRole('button', { name: 'Send' }).click()
+  await expect(page.getByText("AI isn't available for children under 13")).toBeVisible()
+  await expect(page.getByTestId('scout-reply')).toHaveCount(0)
 })

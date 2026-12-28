@@ -3,7 +3,7 @@
 
 import { Readable } from 'node:stream'
 import type { IncomingMessage, ServerResponse } from 'node:http'
-import { beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { signIn } from '../../server/auth'
 import { runAiRoute } from '../../server/aiRoute'
 import { applyConsentRequest, CONSENT_VERSION } from '../../server/consent'
@@ -119,9 +119,12 @@ describe('T15.2 a parent\'s permission on the server', () => {
   const kid = 'abcd1234efgh5678'
   const under13 = { 'x-profile-id': kid, 'x-profile-under-13': '1' }
 
+  // Switched on here so the code behind the switch stays tested.
   beforeEach(() => {
     store = memoryStore()
+    vi.stubEnv('UNDER13_AI_ENABLED', '1')
   })
+  afterEach(() => vi.unstubAllEnvs())
 
   async function ask(token: string, headers: Record<string, string>) {
     let ran = false
@@ -151,6 +154,20 @@ describe('T15.2 a parent\'s permission on the server', () => {
 
     await applyConsentRequest(store, user, { action: 'withdraw', profileId: kid })
     expect((await ask(token, under13)).res.sent.status).toBe(403)
+  })
+
+  it('T15.5 switched off, as it ships: refused even with an old permission, and no new one can be given', async () => {
+    const { token, user } = await signIn(store, 'parent@example.com')
+    const give = { action: 'consent', profileId: kid, isParentAndAdult: true, agrees: true }
+    await applyConsentRequest(store, user, give)
+    vi.stubEnv('UNDER13_AI_ENABLED', '')
+    const { ran, res } = await ask(token, under13)
+    expect(ran).toBe(false)
+    expect(res.sent.status).toBe(403)
+    expect((await applyConsentRequest(store, user, give)).ok).toBe(false)
+    expect((await applyConsentRequest(store, user, { action: 'withdraw', profileId: kid })).ok).toBe(true)
+    expect(await store.listConsents(user.id)).toEqual([])
+    expect((await ask(token, {})).ran).toBe(true)
   })
 
   it('needs both boxes ticked and a proper id', async () => {

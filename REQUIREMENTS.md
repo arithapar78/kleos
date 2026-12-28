@@ -1322,3 +1322,9 @@ No payments (the plans are described, nothing is charged), no live video, no gro
 - [x] T22.7 E2E: enroll, approve, match on free, get a plan, connect, DM both ways.
 - [x] T22.8 E2E: switched off, the page shows and nothing is sent.
 - [x] T22.9 E2E: the terms page opens from a link and from Settings.
+
+### Feature 54: No AI for children under 13 (Vishal, 2026-12-28)
+
+- [ ] 54.1 The server refuses every AI feature for an under-13 profile, even if a parent gave permission before. Replaces the permission step in Phase 15.
+- [ ] 54.2 Settings, Family says so and offers no permission. Everything that stays on the phone still works.
+- [x] T15.4 and T15.5 cover both.

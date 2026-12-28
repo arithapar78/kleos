@@ -6,10 +6,9 @@ import { countAchievementsIn, createChildProfile, mainProfileName, removeChildPr
 
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December']
 
-// Settings, Family (Phase 15): a trophy case per child on this phone, and a
-// parent's permission before AI is used for a child under 13.
+// Settings, Family (Phase 15): a trophy case per child on this phone. AI is off for a child under 13 (see server/consent.ts).
 export default function FamilySection() {
-  const { user, consents } = useAccount()
+  const { consents } = useAccount()
   const [children, setChildren] = useState<ChildProfile[]>(() => listChildren())
   const [adding, setAdding] = useState(false)
   const [name, setName] = useState('')
@@ -18,7 +17,6 @@ export default function FamilySection() {
   const [error, setError] = useState<string>()
   const [busy, setBusy] = useState(false)
   const [removing, setRemoving] = useState<{ child: ChildProfile; count: number }>()
-  const [consenting, setConsenting] = useState<{ child: ChildProfile; parent: boolean; agrees: boolean }>()
   const [mainName, setMainName] = useState('')
   const current = currentProfileId()
 
@@ -79,7 +77,7 @@ export default function FamilySection() {
           <div className="mt-2 rounded-xl bg-accent/10 p-3 text-sm" data-testid="child-consent">
             {allowed ? (
               <div className="flex items-center justify-between gap-2">
-                <span>AI allowed by you</span>
+                <span>AI is off for children under 13 now. You gave permission before; you can delete that record.</span>
                 <button
                   type="button"
                   className={button}
@@ -87,60 +85,11 @@ export default function FamilySection() {
                   data-testid="withdraw-consent"
                   onClick={() => void run(() => setChildConsent(child.id, false))}
                 >
-                  Withdraw
-                </button>
-              </div>
-            ) : !user ? (
-              <span>AI is off for {child.name} until a parent signs in above and gives permission.</span>
-            ) : consenting?.child.id === child.id ? (
-              <div className="flex flex-col gap-2">
-                <label className="flex gap-2">
-                  <input
-                    type="checkbox"
-                    data-testid="consent-parent"
-                    checked={consenting.parent}
-                    onChange={(e) => setConsenting({ ...consenting, parent: e.target.checked })}
-                  />
-                  <span>I am {child.name}'s parent or legal guardian, and I am 18 or older.</span>
-                </label>
-                <label className="flex gap-2">
-                  <input
-                    type="checkbox"
-                    data-testid="consent-agree"
-                    checked={consenting.agrees}
-                    onChange={(e) => setConsenting({ ...consenting, agrees: e.target.checked })}
-                  />
-                  <span>
-                    I agree that the words of {child.name}'s achievements, and any photo I choose to send, go to Anthropic's AI so
-                    it can read, rank and chat about them. Nothing is kept there. {child.name}'s name and birth date are never
-                    sent. I can withdraw this any time.
-                  </span>
-                </label>
-                <button
-                  type="button"
-                  data-testid="give-consent"
-                  disabled={busy || !consenting.parent || !consenting.agrees}
-                  onClick={() => void run(async () => {
-                    await setChildConsent(child.id, { isParentAndAdult: consenting.parent, agrees: consenting.agrees })
-                    setConsenting(undefined)
-                  })}
-                  className="min-h-11 rounded-2xl bg-accent px-4 font-semibold text-accent-on disabled:bg-ink/10 disabled:text-ink/40"
-                >
-                  Give permission
+                  Delete it
                 </button>
               </div>
             ) : (
-              <div className="flex items-center justify-between gap-2">
-                <span>AI is off until you give permission.</span>
-                <button
-                  type="button"
-                  className={button}
-                  data-testid="start-consent"
-                  onClick={() => setConsenting({ child, parent: false, agrees: false })}
-                >
-                  Review
-                </button>
-              </div>
+              <span>AI is off for children under 13. Saving, photos, search and backup all work.</span>
             )}
           </div>
         )}
@@ -190,8 +139,7 @@ export default function FamilySection() {
     <section className="mt-5" data-testid="family-section">
       <h3 className="label-mono">Family</h3>
       <p className="mt-1 text-sm opacity-70">
-        A separate trophy case for each child, kept on this phone. For a child under 13, AI stays off until a parent gives
-        permission.
+        A separate trophy case for each child, kept on this phone. For a child under 13, AI is off.
       </p>
 
       <ul className="mt-3 flex flex-col gap-2">
@@ -220,7 +168,7 @@ export default function FamilySection() {
               ))}
             </select>
           </div>
-          <p className="text-xs text-ink/55">Kept on this phone only. Used to know whether a parent's permission is needed for AI.</p>
+          <p className="text-xs text-ink/55">Kept on this phone only. Used to know whether AI has to stay off.</p>
           <div className="flex gap-2">
             <button type="button" className={button} onClick={() => setAdding(false)}>
               Cancel
