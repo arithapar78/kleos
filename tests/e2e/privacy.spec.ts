@@ -21,7 +21,7 @@ test('T8.2 the privacy page opens on its own and from both links', async ({ page
   const direct = await context.newPage()
   await direct.goto('/privacy.html')
   await expect(direct.getByRole('heading', { name: 'Privacy policy' })).toBeVisible()
-  await expect(direct.getByText('ariquery@gmail.com')).toBeVisible()
+  await expect(direct.getByText('hello@learntav.com')).toBeVisible()
   await expect(direct.getByTestId('privacy-retention')).toContainText('90 days after the last message')
   await expect(direct.getByTestId('privacy-page')).toContainText('Upstash')
   await direct.close()

@@ -77,7 +77,7 @@ Scout is a chat that already knows the goal and the achievements. Every message 
 
 Accounts are for people 13 and older. Before the sign-in button appears on a device, the app asks for a birth month and year, in neutral wording that does not hint at the answer. The date is used once, in the browser, and dropped: **it is never stored or sent**. The device keeps only `passed` or `under13` in localStorage (`trophy-case.age-check`), so picking a different year afterwards does not change the answer. Under 13, sign-in is simply not offered; everything that stays on the device still works, since none of it needs an account.
 
-The public privacy policy is `privacy.html`, a plain page that reads without the app running (Google requires one before sign-in can be opened to everyone). It is linked from Settings and next to the sign-in button. **It must say nothing this file does not. Change both in the same commit.** Contact address on it: ariquery@gmail.com.
+The public privacy policy is `privacy.html`, a plain page that reads without the app running (Google requires one before sign-in can be opened to everyone). It is linked from Settings and next to the sign-in button. **It must say nothing this file does not. Change both in the same commit.** Contact address on it: hello@learntav.com.
 
 ### Categories (Phase 9)
 
@@ -141,7 +141,7 @@ Added to privacy.html: Vercel and Upstash by name, Anthropic's 30-day deletion, 
 Still open, and only a person can close them:
 
 - **COPPA consent for under 13: closed by switching it off (2026-12-28).** The tick box was not one of the methods in 16 CFR 312.5(b), so the server now refuses all AI for an under-13 profile (`under13AiEnabled()` in `server/consent.ts`). Do not turn it on before a listed method is built.
-- **COPPA notice** must name the operator with a postal address, phone number and email. privacy.html has the name, phone and email. The postal address is still missing.
+- **COPPA notice** must name the operator with a postal address, phone number and email. privacy.html has the name, phone and email (hello@learntav.com). A postal address is still missing.
 - **COPPA also wants** a written information security program (312.8).
 - **Background checks.** Massachusetts G.L. c.6 s.172H makes organizations primarily engaged in programs for children run a CORI check before accepting an employee or volunteer. Ask a lawyer whether STEAM Buddies counts; act as if it does until then.
 - **App stores.** Texas's app store age law is in force; more states start in 2027. It matters when Kleos goes into an app store.
