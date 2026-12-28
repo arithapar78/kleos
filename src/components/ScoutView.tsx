@@ -228,6 +228,7 @@ export default function ScoutView({
           <p className="mt-1 text-sm opacity-70">
             Scout can see your {achievements.length === 0 ? 'timeline' : `${achievements.length} saved achievement${achievements.length === 1 ? '' : 's'}`}
             {goal ? ' and your goal' : ''}. Ask what to put first, what is missing, or how to describe something.
+            {' '}Scout is an AI, not a person, and it can be wrong.
             {!goal && ' Setting a goal in Settings makes the answers sharper.'}
           </p>
           {achievements.length === 0 && (

@@ -132,6 +132,18 @@ The transcript read (`api/read-photo.ts`, `mode: "transcript"`): the photo (shru
 
 **Before opening this to families you do not know:** get legal advice on minors and adults messaging minors, screening buddies (background checks for the college students, who are adults), and what counts as parental permission.
 
+### Checked against the law (2026-12-28, by Claude, not a lawyer)
+
+Added to privacy.html: Vercel and Upstash by name, Anthropic's 30-day deletion, retention periods with reasons, parents' rights, Do Not Track, and reports to NCMEC (18 U.S.C. 2258A). "Never share" was wrong, because the AI provider and hosts receive data, and is now exact.
+
+Still open, and only a person can close them:
+
+- **COPPA consent for under 13.** The tick box in Settings, Family is not one of the methods listed in 16 CFR 312.5(b). Until a listed method is in place, AI for an under-13 profile is a legal risk.
+- **COPPA notice** must name the operator with a postal address, phone number and email. privacy.html has only the email.
+- **COPPA also wants** a written information security program (312.8).
+- **Background checks.** Massachusetts G.L. c.6 s.172H makes organizations primarily engaged in programs for children run a CORI check before accepting an employee or volunteer. Ask a lawyer whether STEAM Buddies counts; act as if it does until then.
+- **App stores.** Texas's app store age law is in force; more states start in 2027. It matters when Kleos goes into an app store.
+
 ### The law, still
 
 Storing an email address for a user under 13 is collecting a child's personal information, which is what COPPA (the US law), the UK Age Appropriate Design Code and GDPR-K are about. The app is meant for ages 13 and up and this is a family project, not a public service. **Before it is opened to strangers or charged for, read those rules properly and get real legal advice.** Charging money raises this further: the payer would be a parent, the user a minor, and terms and a privacy policy would have to be published and accurate. Adding sync, which would put achievements themselves on a server, is a much bigger step again and has not been agreed.

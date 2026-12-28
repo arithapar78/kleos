@@ -62,7 +62,7 @@ Trophy Case is a phone-first web app. A student (13 to 18) or a parent photograp
 | 18. Headshot, résumé details, résumé PDF (2 pages max) | Built and tested, **committed locally, not pushed, not phone-checked** | see Phase 18 below |
 | 20. High School Helper (beta): steps (a) tabs, (b) plan popup, (c) college data, (d) intake done; Phase 20 built through step (f): see the Phase 20 section for what it does and what is left | Done, pushed and phone-checked | see Phase 20 below |
 | 21. STEAM Buddy pilot, new look and logo | Built and tested, pilot **switched off** until people and permissions are ready, **not phone-checked** | see Phase 21 below |
-| 22. Kleos, and STEAM Buddies for real | Built and tested, buddies **switched off until two Vercel settings are added**, **not phone-checked** | see Phase 22 below |
+| 22. Kleos, and STEAM Buddies for real | Built and tested, buddies **switched off until two Vercel settings are added**, phone-checked 2026-12-28 | see Phase 22 below |
 | Later. Store wrappers: Amazon Appstore, Apple App Store | Planned | |
 
 Every phase gets a numbered section in REQUIREMENTS.md before the code (Phases 0 to 5 are there). Checkboxes are for Ari to tick on the phone.
