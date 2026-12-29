@@ -1,5 +1,7 @@
 import { useState } from 'react'
 import BuddyAbout from './BuddyAbout'
+import AccessPanel from './AccessPanel'
+import BuddyCheckout from './BuddyCheckout'
 import BuddyAdmin, { adminToDo } from './BuddyAdmin'
 import BuddyChat, { chatTitle } from './BuddyChat'
 import BuddyEnroll from './BuddyEnroll'
@@ -8,10 +10,10 @@ import BuddyStart from './BuddyStart'
 import { BuddyError, cardClass, mainButton, quietButton, useBuddyAction } from './BuddyParts'
 import { useAccount } from '../lib/account'
 import { pauseBuddy, stopBeingBuddy, useBuddy } from '../lib/buddyClient'
-import { BUDDY_PLAN_INFO, type BuddyMatch, type BuddySearch, type BuddyState, type BuddyThreadView } from '../lib/buddyTypes'
+import { BUDDY_PLAN_INFO, type BuddyMatch, type BuddySearch, type BuddyState, type BuddyThreadView, type PaidPlan } from '../lib/buddyTypes'
 import { currentChild, isUnder13 } from '../lib/family'
 
-type Screen = { at: 'home' | 'about' | 'find' | 'enroll' | 'admin' } | { at: 'start'; match: BuddyMatch; search: BuddySearch } | { at: 'chat'; id: string }
+type Screen = { at: 'checkout'; plan: PaidPlan } | { at: 'home' | 'about' | 'find' | 'enroll' | 'admin' } | { at: 'start'; match: BuddyMatch; search: BuddySearch } | { at: 'chat'; id: string }
 
 // The Buddies tab (Phase 22).
 export default function BuddiesView({ onOpenSettings }: { onOpenSettings: () => void }) {
@@ -30,9 +32,10 @@ export default function BuddiesView({ onOpenSettings }: { onOpenSettings: () => 
     <div className="flex flex-col gap-4" data-testid="buddies-view">
       {at !== 'home' && <button type="button" onClick={home} className={`${quietButton} self-start`}>← Buddies</button>}
       {at === 'about' && <BuddyAbout billing={billing} />}
-      {state && at === 'find' && <BuddyFind plan={state.plan} billing={billing} taken={state.threads.filter((t) => t.me === 'student' && !t.closed).map((t) => t.kind)} onStart={(match, search) => setScreen({ at: 'start', match, search })} />}
+      {state && at === 'find' && <BuddyFind plan={state.plan} onUpgrade={(plan) => setScreen({ at: 'checkout', plan })} taken={state.threads.filter((t) => t.me === 'student' && !t.closed).map((t) => t.kind)} onStart={(match, search) => setScreen({ at: 'start', match, search })} />}
       {state && screen.at === 'start' && <BuddyStart match={screen.match} search={screen.search} onSent={home} />}
       {thread && <BuddyChat thread={thread} onGone={home} />}
+      {state && screen.at === 'checkout' && <BuddyCheckout firstPick={screen.plan} billing={billing} />}
       {state && at === 'enroll' && <BuddyEnroll profile={state.profile} onDone={home} />}
       {state?.admin && at === 'admin' && <BuddyAdmin admin={state.admin} />}
 
@@ -45,6 +48,13 @@ export default function BuddiesView({ onOpenSettings }: { onOpenSettings: () => 
               <p className="text-sm font-semibold" data-testid="buddies-too-young">STEAM Buddies is for 13 and over.</p>
             ) : status === 'off' ? (
               <p className="text-sm font-semibold" data-testid="buddies-soon">Opening soon. We're signing up the first buddies.</p>
+            ) : state?.plan === 'free' ? (
+              <div className="flex flex-col gap-3 rounded-2xl bg-panel-ink/10 p-4" data-testid="buddy-blocker">
+                <p className="font-bold"><span aria-hidden="true">🔒 </span>Talking to a STEAM Buddy is part of Pro</p>
+                <p className="text-sm text-panel-ink/85">{BUDDY_PLAN_INFO.buddy.price}. Scout finds your high school buddy and opens a chat with them.</p>
+                <button type="button" onClick={() => setScreen({ at: 'checkout', plan: 'buddy' })} data-testid="upgrade-pro" className={mainButton}>Upgrade to Pro</button>
+                <button type="button" onClick={() => setScreen({ at: 'find' })} data-testid="look-for-buddy" className="min-h-11 text-sm font-semibold underline underline-offset-2">See who I'd match with, free</button>
+              </div>
             ) : state ? (
               <button type="button" onClick={() => setScreen({ at: 'find' })} data-testid="look-for-buddy" className={mainButton}>Look for my STEAM Buddy</button>
             ) : user === null ? (
@@ -67,6 +77,7 @@ export default function BuddiesView({ onOpenSettings }: { onOpenSettings: () => 
             <span className="text-sm text-ink/70">How it works, plans and safety{state && `. You're on ${BUDDY_PLAN_INFO[state.plan].name}`}</span>
           </button>
           {state && <BeABuddy state={state} onEnroll={() => setScreen({ at: 'enroll' })} />}
+          {state?.codePanel && <AccessPanel plan={state.plan} />}
         </>
       )}
     </div>

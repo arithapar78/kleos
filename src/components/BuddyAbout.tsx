@@ -52,8 +52,8 @@ export default function BuddyAbout({ billing }: { billing?: BillingConfig }) {
           ))}
         </ul>
         <p className="text-sm text-ink/70">{billing?.available
-          ? 'Look for your buddy first, for free. You can only buy a plan once Scout finds someone. Plans renew every month until you cancel, in Settings.'
-          : "Paying isn't set up yet, so nobody is charged today."}</p>
+          ? 'Look for a match first, for free, so you know someone is there. Plans renew every month until you cancel, in Settings.'
+          : "Payment is coming soon, so nobody is charged today."}</p>
       </section>
 
       <section className={cardClass}>

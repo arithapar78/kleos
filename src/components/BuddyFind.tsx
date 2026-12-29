@@ -1,17 +1,15 @@
 import { useEffect, useState } from 'react'
 import { BuddyError, InterestPicker, WhoTheyAre, cardClass, mainButton, quietButton, useBuddyAction } from './BuddyParts'
-import BuyPlan from './BuyPlan'
 import { ChoiceGroup } from './HelperFields'
-import type { BillingConfig } from '../lib/account'
 import { addTypedInterests } from '../lib/buddyInterests'
 import { findBuddies } from '../lib/buddyClient'
 import { scoutForBuddy, type ScoutReading } from '../lib/buddyScout'
-import { BUDDY_GRADES, BUDDY_PLAN_INFO, planAllows, type BuddyKind, type BuddyMatch, type BuddyPlan, type BuddySearch } from '../lib/buddyTypes'
+import { BUDDY_GRADES, BUDDY_PLAN_INFO, planAllows, type BuddyKind, type BuddyMatch, type BuddyPlan, type BuddySearch, type PaidPlan } from '../lib/buddyTypes'
 import { validateBuddySearch } from '../lib/validation'
 
 // Feature 49: Scout reads this phone, the student checks what it found, and
 // only the interests, grade and saved colleges are sent.
-export default function BuddyFind({ plan, billing, taken, onStart }: { plan: BuddyPlan; billing?: BillingConfig; taken: BuddyKind[]; onStart: (match: BuddyMatch, search: BuddySearch) => void }) {
+export default function BuddyFind({ plan, taken, onUpgrade, onStart }: { plan: BuddyPlan; taken: BuddyKind[]; onUpgrade: (plan: PaidPlan) => void; onStart: (match: BuddyMatch, search: BuddySearch) => void }) {
   const [reading, setReading] = useState<ScoutReading>()
   const [interests, setInterests] = useState<string[]>([])
   const [typed, setTyped] = useState('')
@@ -48,7 +46,7 @@ export default function BuddyFind({ plan, billing, taken, onStart }: { plan: Bud
           <p className="text-ink/80">Nobody who likes {found.search.interests.join(' or ')} is free right now. New buddies join over time, so look again soon.</p>
         )}
         {found.matches.map((m) => (
-          <MatchCard key={m.kind} match={m} plan={plan} billing={billing} taken={taken.includes(m.kind)} onStart={() => onStart(m, found.search)} />
+          <MatchCard key={m.kind} match={m} plan={plan} taken={taken.includes(m.kind)} onUpgrade={onUpgrade} onStart={() => onStart(m, found.search)} />
         ))}
         {!found.matches.some((m) => m.kind === 'college') && (
           <p className="text-sm text-ink/70" data-testid="no-college-match">
@@ -93,7 +91,7 @@ export default function BuddyFind({ plan, billing, taken, onStart }: { plan: Bud
   )
 }
 
-function MatchCard({ match, plan, billing, taken, onStart }: { match: BuddyMatch; plan: BuddyPlan; billing?: BillingConfig; taken: boolean; onStart: () => void }) {
+function MatchCard({ match, plan, taken, onUpgrade, onStart }: { match: BuddyMatch; plan: BuddyPlan; taken: boolean; onUpgrade: (plan: PaidPlan) => void; onStart: () => void }) {
   const neededPlan = match.kind === 'college' ? 'college' : 'buddy'
   const needed = BUDDY_PLAN_INFO[neededPlan]
   return (
@@ -107,7 +105,7 @@ function MatchCard({ match, plan, billing, taken, onStart }: { match: BuddyMatch
       {!planAllows(plan, match.kind) ? (
         <div className="flex flex-col gap-3 rounded-2xl bg-accent/15 p-3 text-sm" data-testid="match-locked">
           <p>Your plan shows you who you match with. Talking to {match.firstName} needs the {needed.name} plan, {needed.price}.</p>
-          {billing?.available ? <BuyPlan plan={neededPlan} billing={billing} /> : <p>Paying isn't set up yet, so there's nothing to buy today.</p>}
+          <button type="button" onClick={() => onUpgrade(neededPlan)} data-testid="match-upgrade" className={mainButton}>Upgrade to {needed.name}</button>
         </div>
       ) : taken ? (
         <p className="text-sm text-ink/70">You already have a buddy like this. End that chat first to start with {match.firstName}.</p>

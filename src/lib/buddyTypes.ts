@@ -23,8 +23,8 @@ export type BuddyPlan = (typeof BUDDY_PLANS)[number]
 // the price shown and the price charged are changed together.
 export const BUDDY_PLAN_INFO: Record<BuddyPlan, { name: string; price: string; cents: number; text: string }> = {
   free: { name: 'Free', price: '$0', cents: 0, text: 'Scout shows you who you match with.' },
-  buddy: { name: 'Buddy', price: '$20/month', cents: 2000, text: 'Scout finds your high school STEAM Buddy and opens a DM with them.' },
-  college: { name: 'College Buddy', price: '$50/month', cents: 5000, text: 'Everything in Buddy, plus a DM with a student at a college on your list.' },
+  buddy: { name: 'Pro', price: '$20/month', cents: 2000, text: 'Scout finds your high school STEAM Buddy and opens a DM with them.' },
+  college: { name: 'College Buddy', price: '$50/month', cents: 5000, text: 'Everything in Pro, plus a DM with a student at a college on your list.' },
 }
 
 export type PaidPlan = Exclude<BuddyPlan, 'free'>
@@ -126,6 +126,8 @@ export interface AdminBuddyProfile extends BuddyApplication {
 export interface BuddyState {
   plan: BuddyPlan
   isAdmin: boolean
+  // Whether the small panel that takes an access code is open on this server.
+  codePanel: boolean
   profile?: BuddyApplication & { status: BuddyProfileStatus }
   threads: BuddyThreadView[]
   admin?: { profiles: AdminBuddyProfile[]; threads: AdminThreadView[] }

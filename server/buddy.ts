@@ -1,13 +1,14 @@
 // Phase 22: STEAM Buddies. Who may do what is decided here, on the server,
 // on every call. The phone is never trusted about a plan, a role or a match.
 
-import { randomUUID } from 'node:crypto'
+import { createHash, randomUUID, timingSafeEqual } from 'node:crypto'
 import { sharedInterests } from '../src/lib/buddyInterests.js'
 import {
   BUDDY_LIMITS, BUDDY_PLANS, MAX_ACTIVE_STUDENTS, MAX_WAITING_MESSAGES, planAllows,
   type AdminThreadView, type BuddyKind, type BuddyMatch, type BuddyMessageView, type BuddyPlan, type BuddySearch, type BuddyState, type BuddyThreadView,
 } from '../src/lib/buddyTypes.js'
 import { hasContactDetails, validateBuddyApplication, validateBuddyConnect, validateBuddyMessage, validateBuddySearch } from '../src/lib/validation.js'
+import { isPaidStatus, stripeConfigured } from './stripe.js'
 import { normaliseEmail, type BuddyMessage, type BuddyProfile, type BuddyThread, type Store, type User } from './store.js'
 
 function adminEmails(): string[] {
@@ -21,6 +22,25 @@ export function buddyEnabled(): boolean {
 
 export function isBuddyAdmin(email: string): boolean {
   return adminEmails().includes(normaliseEmail(email))
+}
+
+// --- The access code (Feature 58) ---
+//
+// Typing the code lets someone switch THEIR OWN account between Pro and Free,
+// to try things while paying is not open. It shows nobody else's messages or
+// emails: that still takes an admin email.
+//
+// This is a convenience lock, not a safe. The repo is public and the code is
+// short, so anyone determined can work it out. That is why the built-in code
+// stops working by itself once Stripe is connected and Pro is worth money.
+// Setting BUDDY_ACCESS_CODE in Vercel to something long replaces it, and keeps
+// the panel open after that.
+const BUILT_IN_CODE = 'f2e4e66b6b6bfd5b3bffb5a62716f149918ed20fefd5156ba7aea506a4d0c3d7'
+const sha256 = (text: string) => createHash('sha256').update(text).digest()
+
+function wantedCode(): Buffer | undefined {
+  if (process.env.BUDDY_ACCESS_CODE) return sha256(process.env.BUDDY_ACCESS_CODE)
+  return stripeConfigured() ? undefined : Buffer.from(BUILT_IN_CODE, 'hex')
 }
 
 const planOf = (user: User): BuddyPlan => user.buddyPlan ?? 'free'
@@ -92,6 +112,7 @@ export async function buddyState(store: Store, user: User): Promise<BuddyState> 
   const state: BuddyState = {
     plan: planOf(user),
     isAdmin,
+    codePanel: wantedCode() !== undefined,
     threads: await Promise.all(mine.map((t) => threadView(store, t, t.studentId === user.id ? 'student' : 'buddy'))),
   }
   if (profile) {
@@ -115,7 +136,7 @@ const OK: BuddyOutcome = { ok: true }
 const no = (status: number, message: string): BuddyOutcome => ({ ok: false, status, message })
 // Someone else's chat gets the same answer as one that does not exist.
 const NOT_FOUND = no(404, "That isn't here any more.")
-const NEEDS_PLAN = no(402, 'Your plan shows who you match with. Connecting needs the Buddy or College Buddy plan.')
+const NEEDS_PLAN = no(402, 'Your plan shows who you match with. Connecting needs the Pro or College Buddy plan.')
 
 interface Body {
   id?: unknown
@@ -123,6 +144,7 @@ interface Body {
   userId?: unknown
   email?: unknown
   plan?: unknown
+  code?: unknown
   parentOk?: unknown
   note?: unknown
   text?: unknown
@@ -135,6 +157,18 @@ export async function runBuddyAction(store: Store, user: User, action: string, r
 
   if (action === 'delete-mine') {
     await forgetBuddyData(store, user)
+    return OK
+  }
+
+  if (action === 'code') {
+    const wanted = wantedCode()
+    if (!wanted) return NOT_FOUND
+    if (typeof body.code !== 'string' || !timingSafeEqual(sha256(body.code.trim()), wanted)) return no(403, "That code isn't right.")
+    if (body.plan !== 'free' && body.plan !== 'buddy') return no(400, 'Pick Pro or Free.')
+    if (isPaidStatus(user.subscriptionStatus)) return no(409, 'This account pays for its plan. Change it in Settings, Manage subscription.')
+    if (body.plan === 'buddy' && body.parentOk !== true) return no(400, 'Confirm that a parent said yes, or that you are 18 or older.')
+    await store.putUser({ ...user, buddyPlan: body.plan })
+    user.buddyPlan = body.plan // The answer is built from this same user.
     return OK
   }
 

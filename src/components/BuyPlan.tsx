@@ -5,7 +5,7 @@ import { BUDDY_PLAN_INFO, type PaidPlan } from '../lib/buddyTypes'
 import { BuddyError, CheckRow, mainButton, useBuddyAction } from './BuddyParts'
 import { TermsLink } from './PrivacyLink'
 
-// Phase 23: the one place a plan is sold, under a match who is really there.
+// Phase 23: the button that buys a plan, on the checkout screen.
 // The button only opens Stripe's own page. Paying there is what gives the plan.
 export default function BuyPlan({ plan, billing }: { plan: PaidPlan; billing: BillingConfig }) {
   const { user } = useAccount()

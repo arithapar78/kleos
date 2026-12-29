@@ -425,4 +425,4 @@ Requirements: REQUIREMENTS.md Phase 23. Setup steps: README.md, "Taking payments
 - **The webhook had a bug that only real payments would have shown.** Vercel parses JSON before a `(req, res)` handler sees it, so every signature check would have failed. `api/stripe/webhook.ts` now exports `POST(request)`, which gets the raw text. Do not change it back.
 - **Files:** `server/stripe.ts` (talking to Stripe), `server/billing.ts` (the rules), `server/stripeWebhook.ts` (messages), `src/components/BuyPlan.tsx` and `PlanSection.tsx`.
 - **Known limits:** switching plans means cancelling first. An admin changing a paying student's plan by hand does not touch Stripe.
-
+- **3.3.0, the lock, the cart and the code panel (Features 57, 58).** `BuddyCheckout.tsx` is the only screen that sells. The $20 plan is called Pro on screen and still `buddy` in the code and in stored accounts. `AccessPanel.tsx` switches your own account with a code, checked in `server/buddy.ts`; the built-in one dies when Stripe is connected.

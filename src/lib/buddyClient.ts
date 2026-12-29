@@ -59,6 +59,7 @@ export const enrollAsBuddy = (form: Partial<BuddyApplication> & { agrees: boolea
 export const pauseBuddy = (paused: boolean) => change('pause', { paused })
 export const stopBeingBuddy = () => change('leave')
 export const answerApplication = (userId: string, approve: boolean) => change('admin-profile', { userId, approve })
+export const applyAccessCode = (code: string, plan: 'free' | 'buddy', parentOk: boolean) => change('code', { code, plan, parentOk })
 export const setBuddyPlan = (email: string, plan: BuddyPlan, parentOk: boolean) => change('admin-plan', { email, plan, parentOk })
 export const answerMessage = (id: string, messageId: string, approve: boolean, note = '') => change('admin-message', { id, messageId, approve, note })
 

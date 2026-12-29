@@ -184,7 +184,7 @@ STEAM Buddies, below.
 
 ### Taking payments (Phase 23)
 
-Buddy is $20 a month and College Buddy is $50 a month, paid on Stripe's own
+Pro is $20 a month and College Buddy is $50 a month, paid on Stripe's own
 page, so no card details ever reach this app. When a payment goes through,
 Stripe posts a signed message to `/api/stripe/webhook`, and that message is
 what gives the account its plan. Names and prices live in
@@ -206,7 +206,8 @@ Setting it up, once, by an adult (Stripe needs a real legal identity):
 5. Stripe, live mode, **Settings, Billing, Customer portal**: make sure
    customers can cancel, at the end of the billing period, then **Save**.
    Without this, Manage subscription does not open.
-6. Redeploy. The Buy button shows up on a match in the Buddies tab.
+6. Redeploy. The checkout in the Buddies tab then takes payment instead of saying
+   "Payment coming soon". Also take "Payment is not open yet" out of `terms.html`.
 
 To practise first, use a Stripe sandbox's keys, webhook and portal instead, and
 pay with card `4242 4242 4242 4242`. The app says "Practice mode". Do not leave

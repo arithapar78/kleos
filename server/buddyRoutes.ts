@@ -11,7 +11,7 @@ import { getStore } from './storeInstance.js'
 
 // Stopping and deleting must keep working after it is switched off.
 const ALWAYS = ['delete', 'delete-mine', 'close', 'leave']
-const ACTIONS = [...ALWAYS, 'me', 'match', 'connect', 'message', 'report', 'enroll', 'pause', 'admin-profile', 'admin-plan', 'admin-message']
+const ACTIONS = [...ALWAYS, 'me', 'match', 'connect', 'message', 'report', 'enroll', 'pause', 'code', 'admin-profile', 'admin-plan', 'admin-message']
 
 export async function buddyDispatch(req: IncomingMessage, res: ServerResponse): Promise<void> {
   const action = authActionFromUrl(req.url) ?? ''

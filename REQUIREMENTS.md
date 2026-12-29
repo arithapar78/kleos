@@ -1342,7 +1342,7 @@ No payment for the Helper (still free in beta), no yearly price, no free trial, 
 
 ### Feature 55: Buying a plan
 
-- [ ] 55.1 Buddy is $20 a month, College Buddy $50 a month. The button is only on a match, so nobody pays before there is someone to talk to.
+- [ ] 55.1 Pro is $20 a month, College Buddy $50 a month. Buying happens on the checkout screen (Feature 57), which says to look for a match first.
 - [ ] 55.2 Before the button: the price, that it renews every month until cancelled, how to cancel, and a box where an adult confirms.
 - [ ] 55.3 Payment happens on Stripe's own page. Coming back, Settings shows the plan, or says it is still confirming.
 - [ ] 55.4 Only a signed message from Stripe gives a paid plan. An admin can still give one by hand.
@@ -1358,4 +1358,18 @@ No payment for the Helper (still free in beta), no yearly price, no free trial, 
 
 - [x] T23.1 to T23.4 Unit: which messages give which plan; late, repeated and failed messages; starting to pay; deleting an account.
 - [x] T23.5 E2E: buy on a match, message, cancel in Settings; nothing for sale without a match; coming back without paying.
-- [ ] T23.6 By hand on the live site: one real payment, the plan arrives, cancel, refund it in Stripe.
+
+### Feature 57: Upgrade to Pro, and a cart (asked for 2026-12-29)
+
+- [ ] 57.1 On the Free plan, the Buddies tab shows a lock and "Upgrade to Pro". Seeing who you would match with stays free, and so does enrolling as a buddy.
+- [ ] 57.2 It opens a checkout with the two plans, a cart and a monthly total. It never asks for a card.
+- [ ] 57.3 Until Stripe is connected the button says "Payment coming soon" and does nothing.
+
+### Feature 58: The code panel (asked for 2026-12-29)
+
+- [ ] 58.1 A small key button, bottom right of the Buddies tab, asks for a code. With it, the signed-in account can switch itself between Pro and Free.
+- [ ] 58.2 The server checks the code. It never shows anyone else's messages or emails, and Pro still needs a parent's yes.
+- [ ] 58.3 The built-in code stops working once Stripe is connected, unless `BUDDY_ACCESS_CODE` is set.
+
+- [x] T23.6 Unit: the code panel. T23.7 E2E: the lock, the cart, "Payment coming soon", and the code panel.
+- [ ] T23.8 By hand on the live site: one real payment, the plan arrives, cancel, refund it in Stripe.

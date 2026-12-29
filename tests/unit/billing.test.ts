@@ -10,6 +10,7 @@ import { Readable } from 'node:stream'
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { signIn } from '../../server/auth'
+import { runBuddyAction, buddyState } from '../../server/buddy'
 import { memoryStore, type Store, type User } from '../../server/store'
 import { setStoreForTests } from '../../server/storeInstance'
 import { encodeParams, signPayload, verifyStripeSignature } from '../../server/stripe'
@@ -310,6 +311,53 @@ describe('T23.3 starting to pay', () => {
     expect(await billing()).toEqual({ available: true, mock: false, testMode: false })
     process.env.STRIPE_SECRET_KEY = 'sk_test_fake'
     expect(await billing()).toEqual({ available: true, mock: false, testMode: true })
+  })
+})
+
+describe('T23.6 the code panel', () => {
+  const enter = async (user: Awaited<ReturnType<typeof newUser>>, body: unknown) => runBuddyAction(store, await user.now(), 'code', body)
+  const pro = { code: 'kleos1234', plan: 'buddy', parentOk: true }
+
+  beforeEach(() => {
+    delete process.env.STRIPE_SECRET_KEY
+  })
+  afterEach(() => {
+    delete process.env.BUDDY_ACCESS_CODE
+  })
+
+  it('switches your own account to Pro and back, and makes nobody an admin', async () => {
+    const user = await newUser()
+    expect((await enter(user, pro)).ok).toBe(true)
+    expect(await user.plan()).toBe('buddy')
+    const state = await buddyState(store, await user.now())
+    expect(state).toMatchObject({ isAdmin: false, codePanel: true })
+    expect(state.admin).toBeUndefined()
+    expect((await enter(user, { code: 'kleos1234', plan: 'free' })).ok).toBe(true)
+    expect(await user.plan()).toBe('free')
+  })
+
+  it('refuses a wrong or missing code, no parent, and any other plan', async () => {
+    const user = await newUser()
+    for (const body of [{ ...pro, code: 'KLEOS' }, { ...pro, code: undefined }, { ...pro, parentOk: false }, { ...pro, plan: 'college' }]) {
+      expect((await enter(user, body)).ok).toBe(false)
+    }
+    expect(await user.plan()).toBe('free')
+  })
+
+  it('the built-in code stops once Stripe is connected; one set on the server replaces it', async () => {
+    const user = await newUser()
+    process.env.STRIPE_SECRET_KEY = 'sk_live_fake'
+    expect((await enter(user, pro)).ok).toBe(false)
+    expect((await buddyState(store, await user.now())).codePanel).toBe(false)
+    process.env.BUDDY_ACCESS_CODE = 'a-much-longer-code'
+    expect((await enter(user, pro)).ok).toBe(false)
+    expect((await enter(user, { ...pro, code: 'a-much-longer-code' })).ok).toBe(true)
+  })
+
+  it('leaves a plan someone pays for alone', async () => {
+    const user = await newUser()
+    await store.putUser({ ...(await user.now()), buddyPlan: 'buddy', stripeSubscriptionId: 'sub_1', subscriptionStatus: 'active' })
+    expect((await enter(user, { code: 'kleos1234', plan: 'free' })).ok).toBe(false)
   })
 })
 

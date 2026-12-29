@@ -88,7 +88,7 @@ test('T22.7 enroll, approve, match, plan, connect, DM both ways, delete', async 
   await page.getByTestId('plan-email').fill('student@example.com')
   await page.getByTestId('plan-parent').check()
   await page.getByTestId('plan-give').click()
-  await expect(page.getByTestId('admin-plan')).toContainText('is on Buddy now')
+  await expect(page.getByTestId('admin-plan')).toContainText('is on Pro now')
 
   // $20: Scout connects them.
   await signInAs(page, 'student@example.com')
