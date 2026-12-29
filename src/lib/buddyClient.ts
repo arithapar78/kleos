@@ -2,7 +2,7 @@
 // the caller's fresh state, so the screens never have to guess.
 
 import { useEffect, useState, useSyncExternalStore } from 'react'
-import { AccountError, authHeaders, fetchConfig, getToken, useAccount } from './account'
+import { AccountError, authHeaders, fetchConfig, getToken, useAccount, type BillingConfig } from './account'
 import { loadColleges } from './colleges'
 import type { AchievementWithPhotos } from './types'
 import { BUDDY_LIMITS, type BuddyApplication, type BuddyConnect, type BuddyItem, type BuddyMatch, type BuddyPlan, type BuddySearch, type BuddyState } from './buddyTypes'
@@ -13,6 +13,7 @@ export type BuddyStatus = 'loading' | 'off' | 'ready'
 interface Snapshot {
   status: BuddyStatus
   state?: BuddyState
+  billing?: BillingConfig
 }
 
 let current: Snapshot = { status: 'loading' }
@@ -43,10 +44,11 @@ async function post(action: string, body: unknown = {}): Promise<Answer> {
 
 async function change(action: string, body: unknown = {}): Promise<Answer> {
   const answer = await post(action, body)
-  emit({ status: 'ready', state: answer })
+  emit({ ...current, status: 'ready', state: answer })
   return answer
 }
 
+export const refreshBuddies = () => change('me')
 export const findBuddies = async (search: BuddySearch): Promise<BuddyMatch[]> => (await change('match', search)).matches ?? []
 export const connectBuddy = (ask: BuddyConnect) => change('connect', ask)
 export const sendBuddyMessage = (id: string, text: string) => change('message', { id, text })
@@ -83,9 +85,10 @@ export function useBuddy(allowed: boolean): Snapshot {
     let alive = true
     const ask = async () => {
       try {
-        const open = Boolean((await fetchConfig()).buddy?.enabled)
+        const { buddy, billing } = await fetchConfig()
+        const open = Boolean(buddy?.enabled)
         const state = open && email && allowed ? await post('me') : undefined
-        if (alive) emit({ status: open ? 'ready' : 'off', state })
+        if (alive) emit({ status: open ? 'ready' : 'off', state, billing })
       } catch {
         if (alive && current.status === 'loading') emit({ status: 'off' }) // No signal.
       }

@@ -19,10 +19,18 @@ export type BuddyKind = 'school' | 'college'
 export const BUDDY_PLANS = ['free', 'buddy', 'college'] as const
 export type BuddyPlan = (typeof BUDDY_PLANS)[number]
 
-export const BUDDY_PLAN_INFO: Record<BuddyPlan, { name: string; price: string; text: string }> = {
-  free: { name: 'Free', price: '$0', text: 'Scout shows you who you match with.' },
-  buddy: { name: 'Buddy', price: '$20/month', text: 'Scout finds your high school STEAM Buddy and opens a DM with them.' },
-  college: { name: 'College Buddy', price: '$50/month', text: 'Everything in Buddy, plus a DM with a student at a college on your list.' },
+// `cents` is what Stripe charges each month. It sits next to the words so
+// the price shown and the price charged are changed together.
+export const BUDDY_PLAN_INFO: Record<BuddyPlan, { name: string; price: string; cents: number; text: string }> = {
+  free: { name: 'Free', price: '$0', cents: 0, text: 'Scout shows you who you match with.' },
+  buddy: { name: 'Buddy', price: '$20/month', cents: 2000, text: 'Scout finds your high school STEAM Buddy and opens a DM with them.' },
+  college: { name: 'College Buddy', price: '$50/month', cents: 5000, text: 'Everything in Buddy, plus a DM with a student at a college on your list.' },
+}
+
+export type PaidPlan = Exclude<BuddyPlan, 'free'>
+
+export function isPaidPlan(value: unknown): value is PaidPlan {
+  return value === 'buddy' || value === 'college'
 }
 
 export function planAllows(plan: BuddyPlan, kind: BuddyKind): boolean {

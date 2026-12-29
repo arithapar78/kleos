@@ -78,6 +78,7 @@
         <li>a random id for your account</li>
         <li>your email address, as confirmed by Google</li>
         <li>your plan, and your STEAM Buddies plan</li>
+        <li>if you have ever paid for a plan: Stripe's reference numbers for the payer and the subscription, and whether it is active. Never a card number.</li>
         <li>when you made the account</li>
         <li>sign-in codes that keep you signed in, which expire after 90 days</li>
         <li>the times you used the AI in the last 5 hours, which delete themselves. They are counted only to stop anyone abusing the service.</li>
@@ -126,6 +127,12 @@
       <p class="mt-1">
         Vercel hosts the app and our server. Upstash is the database where the account details and STEAM Buddies chats described
         above are stored. They hold this for us so the app can work.
+      </p>
+      <h3 class="mt-4 font-semibold">Stripe, for payments</h3>
+      <p class="mt-1">
+        If you buy a STEAM Buddies plan, you pay on Stripe's own page. Stripe gets the card and billing details typed there. We send
+        it the email on your account, your random account id and the name of the plan, and never anything about your achievements or chats.
+        We never see your card. Stripe keeps its own payment records even after you delete your account here.
       </p>
       <h3 class="mt-4 font-semibold">When the law requires it</h3>
       <p class="mt-1">

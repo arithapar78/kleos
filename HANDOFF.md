@@ -63,6 +63,7 @@ Trophy Case is a phone-first web app. A student (13 to 18) or a parent photograp
 | 20. High School Helper (beta): steps (a) tabs, (b) plan popup, (c) college data, (d) intake done; Phase 20 built through step (f): see the Phase 20 section for what it does and what is left | Done, pushed and phone-checked | see Phase 20 below |
 | 21. STEAM Buddy pilot, new look and logo | Built and tested, pilot **switched off** until people and permissions are ready, **not phone-checked** | see Phase 21 below |
 | 22. Kleos, and STEAM Buddies for real | Built and tested, buddies **switched off until two Vercel settings are added**, phone-checked 2026-12-28 | see Phase 22 below |
+| 23. Paying for STEAM Buddies | Built and tested, **no sales until Stripe's two settings are in Vercel** | see Phase 23 below |
 | Later. Store wrappers: Amazon Appstore, Apple App Store | Planned | |
 
 Every phase gets a numbered section in REQUIREMENTS.md before the code (Phases 0 to 5 are there). Checkboxes are for Ari to tick on the phone.
@@ -414,3 +415,14 @@ Requirements: REQUIREMENTS.md Phase 22. It replaces Phase 21's ask-and-review fl
 - **Vercel still at 12 of 12 functions.**
 - **Left:** phone check; rename the app to Kleos on Google's sign-in screen (Google Auth Platform, Branding); a lawyer's look at terms, privacy and the parent permission; a custom domain; trademark check on the name.
 - **3.1.0, typed-in interests (49.5):** `src/lib/buddyInterests.ts` turns typed words into picks and decides what counts as the same interest, for the phone and the server. The rules on what may be typed are in `validation.ts`.
+
+## Phase 23: Paying for STEAM Buddies (2026-12-29, version 3.2.0)
+
+Requirements: REQUIREMENTS.md Phase 23. Setup steps: README.md, "Taking payments".
+
+- **Replaces the Pro plan.** `ENABLE_PRO` and `STRIPE_PRICE_ID` are gone. The user's old `plan` field (`free`/`pro`) stays but nothing sets it.
+- **On when** STEAM Buddies is open and both `STRIPE_SECRET_KEY` (from Vercel's Stripe integration) and `STRIPE_WEBHOOK_SECRET` (by hand) exist. Prices live in `src/lib/buddyTypes.ts`; there are no products to make in Stripe.
+- **The webhook had a bug that only real payments would have shown.** Vercel parses JSON before a `(req, res)` handler sees it, so every signature check would have failed. `api/stripe/webhook.ts` now exports `POST(request)`, which gets the raw text. Do not change it back.
+- **Files:** `server/stripe.ts` (talking to Stripe), `server/billing.ts` (the rules), `server/stripeWebhook.ts` (messages), `src/components/BuyPlan.tsx` and `PlanSection.tsx`.
+- **Known limits:** switching plans means cancelling first. An admin changing a paying student's plan by hand does not touch Stripe.
+

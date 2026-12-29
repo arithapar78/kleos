@@ -47,15 +47,6 @@ describe('T20.4 the Helper paywall switch', () => {
     expect(helperPaywallEnabled()).toBe(false)
   })
 
-  it('is independent of ENABLE_PRO', async () => {
-    process.env.ENABLE_PRO = '1'
-    try {
-      expect(helperPaywallEnabled()).toBe(false)
-    } finally {
-      delete process.env.ENABLE_PRO
-    }
-  })
-
   it('opens the Helper when off, and keeps it closed when on', () => {
     expect(helperIsOpen(false)).toBe(true)
     expect(helperIsOpen(true)).toBe(false)

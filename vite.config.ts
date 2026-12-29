@@ -14,7 +14,7 @@ import { buddyDispatch } from './server/buddyRoutes.ts'
 import summaryHandler from './api/summary.ts'
 import stripeCheckoutHandler from './api/stripe/checkout.ts'
 import stripePortalHandler from './api/stripe/portal.ts'
-import stripeWebhookHandler from './api/stripe/webhook.ts'
+import { stripeWebhookForDev } from './server/stripeWebhook.ts'
 
 // BASE_PATH is the folder the site is served from. It is "/" everywhere we
 // host now (Vercel, local). It only needs setting if the app is ever served
@@ -52,7 +52,7 @@ function localApi(mode: string): Plugin {
     '/api/buddy': buddyDispatch, // On Vercel: api/buddy/[action].ts.
     '/api/stripe/checkout': stripeCheckoutHandler,
     '/api/stripe/portal': stripePortalHandler,
-    '/api/stripe/webhook': stripeWebhookHandler,
+    '/api/stripe/webhook': stripeWebhookForDev, // On Vercel: api/stripe/webhook.ts.
   }
   const attach = (server: { middlewares: { use: (path: string, fn: (req: import('node:http').IncomingMessage, res: import('node:http').ServerResponse) => void) => void } }) => {
     for (const [path, handler] of Object.entries(handlers)) {

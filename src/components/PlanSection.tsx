@@ -1,32 +1,25 @@
 import { useState } from 'react'
-import {
-  AccountError,
-  openSubscriptionPage,
-  startUpgrade,
-  useAccount,
-  type BillingConfig,
-} from '../lib/account'
-import { FREE_USES_PER_WINDOW, PRO_USES_PER_WINDOW } from '../lib/aiUsage'
+import { AccountError, openSubscriptionPage, useAccount, type BillingConfig } from '../lib/account'
+import { BUDDY_PLAN_INFO } from '../lib/buddyTypes'
 
-// The Pro block inside Settings, shown only when signed in. On Free it
-// offers the upgrade; on Pro it points at Stripe's own page for changing the
-// card or cancelling. Nothing here can change the plan by itself: paying
-// does, and Stripe tells the server.
+// The plan inside Settings, shown to anyone on a paid plan and to anyone just
+// back from Stripe. Buying happens on a match in the Buddies tab; this is
+// where someone sees what they pay for, and cancels.
 export default function PlanSection({ billing }: { billing: BillingConfig | undefined }) {
   const { user, billingReturn, confirmingUpgrade } = useAccount()
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string>()
 
-  // Phase 7: with selling switched off the server reports billing
-  // unavailable, and this whole block stays out of the way. The code below
-  // is unchanged and comes straight back when ENABLE_PRO is set.
-  if (!user || !billing?.available) return null
+  if (!user) return null
+  const plan = user.buddyPlan ?? 'free'
+  const { name, price } = BUDDY_PLAN_INFO[plan]
+  if (plan === 'free' && !user.subscribed && !billingReturn) return null
 
-  async function run(work: () => Promise<void>) {
+  async function manage() {
     setBusy(true)
     setError(undefined)
     try {
-      await work()
+      await openSubscriptionPage()
     } catch (err) {
       setError(err instanceof AccountError ? err.message : 'That did not work. Try again.')
     } finally {
@@ -34,67 +27,35 @@ export default function PlanSection({ billing }: { billing: BillingConfig | unde
     }
   }
 
-  const isPro = user.plan === 'pro'
-  const button =
-    'min-h-12 w-full rounded-2xl px-4 py-3 text-left ring-1 ring-line transition-colors active:bg-ink/5 disabled:opacity-40'
-
+  const note = 'mt-2 rounded-2xl bg-ink/[0.03] p-3 text-sm'
   return (
     <section className="mt-5" data-testid="plan-section">
       <h3 className="label-mono">Plan</h3>
 
       {/* Just back from Stripe, before its message has reached our server. */}
-      {confirmingUpgrade && !isPro && (
-        <p className="mt-2 rounded-2xl bg-ink/[0.03] p-3 text-sm" data-testid="plan-confirming">
-          Confirming your payment with Stripe. This usually takes a few seconds.
+      {billingReturn === 'success' && !user.subscribed && (
+        <p className={note} data-testid="plan-confirming" role="status">
+          {confirmingUpgrade
+            ? 'Confirming your payment with Stripe. This usually takes a few seconds.'
+            : "Stripe hasn't confirmed your payment yet. Don't pay again. Close Kleos, open it in a few minutes, and if your plan still isn't here, email hello@learntav.com."}
         </p>
       )}
-
-      {billingReturn === 'cancelled' && !isPro && (
-        <p className="mt-2 rounded-2xl bg-ink/[0.03] p-3 text-sm" data-testid="plan-cancelled">
-          No payment was made, so you are still on Free.
-        </p>
+      {billingReturn === 'cancelled' && !user.subscribed && (
+        <p className={note} data-testid="plan-cancelled">No payment was made.</p>
       )}
 
       <p className="mt-2 text-sm" data-testid="plan-name">
-        You are on {isPro ? 'Pro' : 'Free'}: {isPro ? PRO_USES_PER_WINDOW : FREE_USES_PER_WINDOW} AI uses every 5 hours.
+        You are on {name}{user.subscribed && `, ${price}`}.
+        {billingReturn === 'success' && user.subscribed && ' Go to the Buddies tab to message your match.'}
       </p>
 
-      {!isPro && (
-        <div className="mt-3 rounded-2xl bg-ink/[0.03] p-4 ring-1 ring-line">
-          <p className="text-sm font-medium">Kleos Pro, {billing.priceText}</p>
-          <p className="mt-1 text-sm opacity-70">
-            {PRO_USES_PER_WINDOW} AI uses every 5 hours instead of {FREE_USES_PER_WINDOW}. Cancel any time. Your achievements
-            still stay on this device.
-          </p>
-          {billing.mock && (
-            <p className="mt-2 text-sm opacity-70" data-testid="plan-mock-note">
-              Test mode: no payment is taken and no card is asked for. This is off on the live site.
-            </p>
-          )}
-          <button
-            type="button"
-            data-testid="upgrade"
-            disabled={busy}
-            onClick={() => void run(startUpgrade)}
-            className="mt-3 min-h-11 w-full rounded-2xl bg-accent text-sm font-semibold text-accent-on shadow-card transition-transform active:scale-[0.98] disabled:bg-ink/10 disabled:text-ink/40 disabled:shadow-none"
-          >
-            {busy ? 'One moment…' : 'Upgrade to Pro'}
-          </button>
-          {!billing.mock && (
-            <p className="mt-2 text-xs opacity-60">
-              Payment happens on Stripe's own page. This app never sees your card.
-            </p>
-          )}
-        </div>
-      )}
-
-      {isPro && user.canManage && (
+      {user.subscribed && (
         <button
           type="button"
-          className={`${button} mt-3`}
+          className="mt-3 min-h-12 w-full rounded-2xl px-4 py-3 text-left ring-1 ring-line transition-colors active:bg-ink/5 disabled:opacity-40"
           data-testid="manage-subscription"
           disabled={busy}
-          onClick={() => void run(openSubscriptionPage)}
+          onClick={() => void manage()}
         >
           <span className="font-medium">Manage subscription</span>
           <span className="block text-sm opacity-70">
@@ -103,11 +64,7 @@ export default function PlanSection({ billing }: { billing: BillingConfig | unde
         </button>
       )}
 
-      {error && (
-        <p className="mt-3 rounded-2xl bg-red-600/10 p-3 text-sm text-red-600" role="alert">
-          {error}
-        </p>
-      )}
+      {error && <p className="mt-3 rounded-2xl bg-red-600/10 p-3 text-sm text-red-600" role="alert">{error}</p>}
     </section>
   )
 }

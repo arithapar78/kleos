@@ -6,7 +6,7 @@
 
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import { authenticate } from '../server/auth.js'
-import { mockBillingAllowed } from '../server/billing.js'
+import { hasSubscription, stopPaying } from '../server/billing.js'
 import { applyConsentRequest } from '../server/consent.js'
 import { readJsonBody, sendJson } from '../server/http.js'
 import { forgetBuddyData } from '../server/buddy.js'
@@ -27,6 +27,13 @@ export default async function handler(req: IncomingMessage, res: ServerResponse)
     return
   }
   if (req.method === 'DELETE') {
+    try {
+      await stopPaying(user)
+    } catch (err) {
+      console.error('Could not cancel before deleting:', err instanceof Error ? err.message : err)
+      sendJson(res, 502, { ok: false, message: "We couldn't cancel your subscription, so nothing was deleted. Try again, or email hello@learntav.com." })
+      return
+    }
     await forgetBuddyData(store, user)
     await store.deleteUser(user.id)
     sendJson(res, 200, { ok: true })
@@ -38,8 +45,9 @@ export default async function handler(req: IncomingMessage, res: ServerResponse)
       email: user.email,
       plan: user.plan,
       subscriptionStatus: user.subscriptionStatus ?? null,
-      // Whether "Manage subscription" can do anything yet.
-      canManage: Boolean(user.stripeCustomerId) || mockBillingAllowed(),
+      buddyPlan: user.buddyPlan ?? 'free',
+      // Paying through Stripe now, so there is something to manage.
+      subscribed: hasSubscription(user),
     },
     usage: await getUsageFor(store, user),
     credits: await getCreditsFor(store, user),

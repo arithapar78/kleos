@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react'
 import { BuddyError, InterestPicker, WhoTheyAre, cardClass, mainButton, quietButton, useBuddyAction } from './BuddyParts'
+import BuyPlan from './BuyPlan'
 import { ChoiceGroup } from './HelperFields'
+import type { BillingConfig } from '../lib/account'
 import { addTypedInterests } from '../lib/buddyInterests'
 import { findBuddies } from '../lib/buddyClient'
 import { scoutForBuddy, type ScoutReading } from '../lib/buddyScout'
@@ -9,7 +11,7 @@ import { validateBuddySearch } from '../lib/validation'
 
 // Feature 49: Scout reads this phone, the student checks what it found, and
 // only the interests, grade and saved colleges are sent.
-export default function BuddyFind({ plan, taken, onStart }: { plan: BuddyPlan; taken: BuddyKind[]; onStart: (match: BuddyMatch, search: BuddySearch) => void }) {
+export default function BuddyFind({ plan, billing, taken, onStart }: { plan: BuddyPlan; billing?: BillingConfig; taken: BuddyKind[]; onStart: (match: BuddyMatch, search: BuddySearch) => void }) {
   const [reading, setReading] = useState<ScoutReading>()
   const [interests, setInterests] = useState<string[]>([])
   const [typed, setTyped] = useState('')
@@ -46,7 +48,7 @@ export default function BuddyFind({ plan, taken, onStart }: { plan: BuddyPlan; t
           <p className="text-ink/80">Nobody who likes {found.search.interests.join(' or ')} is free right now. New buddies join over time, so look again soon.</p>
         )}
         {found.matches.map((m) => (
-          <MatchCard key={m.kind} match={m} plan={plan} taken={taken.includes(m.kind)} onStart={() => onStart(m, found.search)} />
+          <MatchCard key={m.kind} match={m} plan={plan} billing={billing} taken={taken.includes(m.kind)} onStart={() => onStart(m, found.search)} />
         ))}
         {!found.matches.some((m) => m.kind === 'college') && (
           <p className="text-sm text-ink/70" data-testid="no-college-match">
@@ -91,8 +93,9 @@ export default function BuddyFind({ plan, taken, onStart }: { plan: BuddyPlan; t
   )
 }
 
-function MatchCard({ match, plan, taken, onStart }: { match: BuddyMatch; plan: BuddyPlan; taken: boolean; onStart: () => void }) {
-  const needed = BUDDY_PLAN_INFO[match.kind === 'college' ? 'college' : 'buddy']
+function MatchCard({ match, plan, billing, taken, onStart }: { match: BuddyMatch; plan: BuddyPlan; billing?: BillingConfig; taken: boolean; onStart: () => void }) {
+  const neededPlan = match.kind === 'college' ? 'college' : 'buddy'
+  const needed = BUDDY_PLAN_INFO[neededPlan]
   return (
     <article className={cardClass} data-testid={`match-${match.kind}`}>
       <div>
@@ -102,9 +105,10 @@ function MatchCard({ match, plan, taken, onStart }: { match: BuddyMatch; plan: B
       <p className="whitespace-pre-wrap break-words">{match.about}</p>
       <p className="text-sm"><strong>You both like:</strong> {match.shared.join(', ')}</p>
       {!planAllows(plan, match.kind) ? (
-        <p className="rounded-2xl bg-accent/15 p-3 text-sm" data-testid="match-locked">
-          Your plan shows you who you match with. Talking to {match.firstName} needs the {needed.name} plan, {needed.price}. Paying isn't set up yet, so there's nothing to buy today.
-        </p>
+        <div className="flex flex-col gap-3 rounded-2xl bg-accent/15 p-3 text-sm" data-testid="match-locked">
+          <p>Your plan shows you who you match with. Talking to {match.firstName} needs the {needed.name} plan, {needed.price}.</p>
+          {billing?.available ? <BuyPlan plan={neededPlan} billing={billing} /> : <p>Paying isn't set up yet, so there's nothing to buy today.</p>}
+        </div>
       ) : taken ? (
         <p className="text-sm text-ink/70">You already have a buddy like this. End that chat first to start with {match.firstName}.</p>
       ) : (

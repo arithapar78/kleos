@@ -22,8 +22,11 @@ export interface User {
   stripeCustomerId?: string
   // Stripe's own word for the subscription: active, canceled, past_due...
   subscriptionStatus?: string
-  // Phase 22: the STEAM Buddy plan. Missing means free. Set by an admin until
-  // payments exist.
+  // Which subscription that word is about (Phase 23), so news about an old,
+  // ended one cannot touch a new one.
+  stripeSubscriptionId?: string
+  // Phase 22: the STEAM Buddy plan. Missing means free. Set by Stripe's
+  // message when someone pays, or by an admin as a gift.
   buddyPlan?: BuddyPlan
 }
 
@@ -109,9 +112,10 @@ export interface Store {
   putBuddyMessage(threadId: string, message: BuddyMessage): Promise<void>
   listBuddyMessages(threadId: string): Promise<BuddyMessage[]> // oldest first
   deleteBuddyMessage(threadId: string, messageId: string): Promise<void>
-  // Stripe can deliver the same message twice. markEventSeen returns false
-  // if we have handled this id before, so the handler can stop.
-  markEventSeen(eventId: string): Promise<boolean>
+  // Stripe can deliver the same message twice. An id is marked only after
+  // the message has been acted on, so if saving fails, Stripe's retry works.
+  wasEventSeen(eventId: string): Promise<boolean>
+  markEventSeen(eventId: string): Promise<void>
 }
 
 export function normaliseEmail(email: string): string {
@@ -226,10 +230,11 @@ export function memoryStore(): Store {
     async deleteBuddyMessage(threadId, messageId) {
       aliveThread(threadId)?.messages.delete(messageId)
     },
+    async wasEventSeen(eventId) {
+      return seenEvents.has(eventId)
+    },
     async markEventSeen(eventId) {
-      if (seenEvents.has(eventId)) return false
       seenEvents.add(eventId)
-      return true
     },
   }
 }
@@ -358,11 +363,11 @@ export function redisStore(redis: Redis): Store {
     async deleteBuddyMessage(threadId, messageId) {
       await redis.hdel(`buddy-messages:${threadId}`, messageId)
     },
+    async wasEventSeen(eventId) {
+      return (await redis.exists(`event:${eventId}`)) > 0
+    },
     async markEventSeen(eventId) {
-      // nx means "only if it is not already there", so the first caller gets
-      // a result and any repeat delivery gets null.
-      const set = await redis.set(`event:${eventId}`, 1, { nx: true, ex: EVENT_TTL_SECONDS })
-      return set !== null
+      await redis.set(`event:${eventId}`, 1, { ex: EVENT_TTL_SECONDS })
     },
   }
 }

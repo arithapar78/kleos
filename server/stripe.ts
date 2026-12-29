@@ -9,38 +9,47 @@
 // the phone downloads.
 
 import { createHmac, timingSafeEqual } from 'node:crypto'
-import type { Plan } from './store.js'
-
-export const PRO_PRICE_TEXT = '$10 a month'
+import { BUDDY_PLAN_INFO, isPaidPlan, type BuddyPlan, type PaidPlan } from '../src/lib/buddyTypes.js'
 
 // Stripe keeps a subscription in `past_due` while it retries a card that
-// failed. We keep those accounts on Pro rather than cutting someone off in
-// the middle of an application over a card that expired.
-const PRO_STATUSES = new Set(['active', 'trialing', 'past_due'])
+// failed. We keep those accounts on their plan rather than cutting off a
+// conversation over a card that expired.
+const PAID_STATUSES = new Set(['active', 'trialing', 'past_due'])
 
 export interface StripeConfig {
   secretKey: string
-  priceId: string
   webhookSecret: string
 }
 
-// All three or nothing. A half-configured Stripe is worse than none, because
+// Both or nothing. A half-configured Stripe is worse than none, because
 // checkout would work and the plan would never arrive.
 export function stripeConfig(): StripeConfig | undefined {
   const secretKey = process.env.STRIPE_SECRET_KEY
-  const priceId = process.env.STRIPE_PRICE_ID
   const webhookSecret = process.env.STRIPE_WEBHOOK_SECRET
-  if (!secretKey || !priceId || !webhookSecret) return undefined
-  return { secretKey, priceId, webhookSecret }
+  if (!secretKey || !webhookSecret) return undefined
+  return { secretKey, webhookSecret }
 }
 
 export function stripeConfigured(): boolean {
   return stripeConfig() !== undefined
 }
 
+// Stripe's practice mode (a "sandbox"): fake cards, no real money.
+export function stripeTestMode(): boolean {
+  return /^(sk|rk)_test_/.test(process.env.STRIPE_SECRET_KEY ?? '')
+}
+
+export class StripeError extends Error {
+  status: number
+  constructor(message: string, status: number) {
+    super(message)
+    this.status = status
+  }
+}
+
 export type FetchLike = (
   url: string,
-  init: { method: string; headers: Record<string, string>; body: string },
+  init: { method: string; headers: Record<string, string>; body?: string },
 ) => Promise<{ ok: boolean; status: number; json(): Promise<unknown> }>
 
 // Stripe takes nested values as bracketed names:
@@ -64,19 +73,20 @@ export async function stripeApi(
   params: Record<string, unknown>,
   secretKey: string,
   fetchImpl: FetchLike = fetch as unknown as FetchLike,
+  method: 'POST' | 'DELETE' = 'POST',
 ): Promise<Record<string, unknown>> {
   const response = await fetchImpl(`https://api.stripe.com/v1/${path}`, {
-    method: 'POST',
+    method,
     headers: {
       authorization: `Bearer ${secretKey}`,
       'content-type': 'application/x-www-form-urlencoded',
     },
-    body: encodeParams(params).join('&'),
+    ...(method === 'POST' && { body: encodeParams(params).join('&') }),
   })
   const body = (await response.json()) as Record<string, unknown>
   if (!response.ok) {
     const error = body.error as { message?: string } | undefined
-    throw new Error(error?.message ?? `Stripe returned ${response.status}.`)
+    throw new StripeError(error?.message ?? `Stripe returned ${response.status}.`, response.status)
   }
   return body
 }
@@ -84,6 +94,7 @@ export async function stripeApi(
 export interface CheckoutOptions {
   userId: string
   email: string
+  plan: PaidPlan
   stripeCustomerId?: string
   origin: string
   config: StripeConfig
@@ -92,13 +103,28 @@ export interface CheckoutOptions {
 
 // The hosted payment page. We send the user id along twice, as
 // client_reference_id and in the subscription's metadata, so that whichever
-// message comes back we can find the account it belongs to.
+// message comes back we can find the account it belongs to. The plan travels
+// the same way. The price is sent here too, so there are no products to set
+// up in Stripe and the price cannot differ from the one the app shows.
 export async function createCheckoutSession(options: CheckoutOptions): Promise<string> {
+  const { name, price, cents, text } = BUDDY_PLAN_INFO[options.plan]
+  const metadata = { userId: options.userId, plan: options.plan }
   const session = await stripeApi(
     'checkout/sessions',
     {
       mode: 'subscription',
-      line_items: { 0: { price: options.config.priceId, quantity: 1 } },
+      line_items: {
+        0: {
+          quantity: 1,
+          price_data: {
+            currency: 'usd',
+            unit_amount: cents,
+            recurring: { interval: 'month' },
+            product_data: { name: `Kleos ${name}`, description: text },
+          },
+        },
+      },
+      custom_text: { submit: { message: `Renews every month at ${price} until you cancel. Cancel any time in Kleos: Settings, Manage subscription.` } },
       success_url: `${options.origin}/?billing=success`,
       cancel_url: `${options.origin}/?billing=cancelled`,
       client_reference_id: options.userId,
@@ -106,8 +132,8 @@ export async function createCheckoutSession(options: CheckoutOptions): Promise<s
       // with two Stripe customers and two subscriptions.
       customer: options.stripeCustomerId,
       customer_email: options.stripeCustomerId ? undefined : options.email,
-      metadata: { userId: options.userId },
-      subscription_data: { metadata: { userId: options.userId } },
+      metadata,
+      subscription_data: { metadata },
     },
     options.config.secretKey,
     options.fetchImpl,
@@ -132,6 +158,15 @@ export async function createPortalSession(
   const url = session.url
   if (typeof url !== 'string') throw new Error('Stripe did not return a portal page.')
   return url
+}
+
+// Stops a subscription now. One Stripe does not know (404) is already gone.
+export async function cancelSubscription(subscriptionId: string, config: StripeConfig, fetchImpl?: FetchLike): Promise<void> {
+  try {
+    await stripeApi(`subscriptions/${encodeURIComponent(subscriptionId)}`, {}, config.secretKey, fetchImpl, 'DELETE')
+  } catch (err) {
+    if (!(err instanceof StripeError && err.status === 404)) throw err
+  }
 }
 
 // --- Is this message really from Stripe? ---
@@ -196,12 +231,20 @@ export interface StripeEvent {
 }
 
 export interface PlanChange {
-  plan: Plan
+  buddyPlan: BuddyPlan
   stripeCustomerId: string
-  // Stripe echoes back the user id we sent at checkout. Present on the
-  // events we subscribe to; the customer id is the fallback.
+  stripeSubscriptionId: string
+  // Stripe echoes back the user id we sent at checkout. The customer id is
+  // the fallback.
   userId?: string
-  status?: string
+  status: string
+  // True for a payment that just went through, the only message that may
+  // move an account on to a different subscription.
+  started: boolean
+}
+
+export function isPaidStatus(status: string | undefined): boolean {
+  return status !== undefined && PAID_STATUSES.has(status)
 }
 
 export function parseEvent(payload: string): StripeEvent | undefined {
@@ -213,30 +256,37 @@ export function parseEvent(payload: string): StripeEvent | undefined {
   }
 }
 
+const text = (value: unknown): string | undefined => (typeof value === 'string' ? value : undefined)
+
 // Turns one Stripe message into "this account should now be on this plan",
 // or undefined for the messages we do not care about.
 export function planChangeFromEvent(event: StripeEvent): PlanChange | undefined {
   const object = event.data?.object
-  if (!object) return undefined
-  const stripeCustomerId = typeof object.customer === 'string' ? object.customer : undefined
-  if (!stripeCustomerId) return undefined
-  const metadata = object.metadata as { userId?: unknown } | undefined
-  const fromMetadata = typeof metadata?.userId === 'string' ? metadata.userId : undefined
-  const fromReference = typeof object.client_reference_id === 'string' ? object.client_reference_id : undefined
-  const userId = fromReference ?? fromMetadata
-  const status = typeof object.status === 'string' ? object.status : undefined
+  const stripeCustomerId = text(object?.customer)
+  if (!object || !stripeCustomerId) return undefined
+  const metadata = (object.metadata ?? {}) as { userId?: unknown; plan?: unknown }
+  const userId = text(object.client_reference_id) ?? text(metadata.userId)
+  // Anything else sold from the same Stripe account is not ours to act on.
+  const paidPlan = isPaidPlan(metadata.plan) ? metadata.plan : undefined
+  if (!paidPlan) return undefined
 
-  switch (event.type) {
-    case 'checkout.session.completed':
-      // Only a subscription checkout grants Pro.
-      if (object.mode !== 'subscription') return undefined
-      return { plan: 'pro', stripeCustomerId, userId, status: 'active' }
-    case 'customer.subscription.created':
-    case 'customer.subscription.updated':
-      return { plan: status && PRO_STATUSES.has(status) ? 'pro' : 'free', stripeCustomerId, userId, status }
-    case 'customer.subscription.deleted':
-      return { plan: 'free', stripeCustomerId, userId, status: status ?? 'canceled' }
-    default:
-      return undefined
+  if (event.type === 'checkout.session.completed') {
+    const stripeSubscriptionId = text(object.subscription)
+    // Finishing the page is not the same as paying: some methods settle later.
+    if (object.mode !== 'subscription' || object.payment_status !== 'paid' || !stripeSubscriptionId) return undefined
+    return { buddyPlan: paidPlan, stripeCustomerId, stripeSubscriptionId, userId, status: 'active', started: true }
   }
+
+  const stripeSubscriptionId = text(object.id)
+  if (!stripeSubscriptionId) return undefined
+  if (event.type === 'customer.subscription.updated') {
+    const status = text(object.status)
+    // incomplete: the first payment has not gone through, so nothing changed.
+    if (!status || status === 'incomplete') return undefined
+    return { buddyPlan: isPaidStatus(status) ? paidPlan : 'free', stripeCustomerId, stripeSubscriptionId, userId, status, started: false }
+  }
+  if (event.type === 'customer.subscription.deleted') {
+    return { buddyPlan: 'free', stripeCustomerId, stripeSubscriptionId, userId, status: 'canceled', started: false }
+  }
+  return undefined
 }

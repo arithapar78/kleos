@@ -1329,3 +1329,33 @@ No payments (the plans are described, nothing is charged), no live video, no gro
 - [ ] 54.1 The server refuses every AI feature for an under-13 profile, even if a parent gave permission before. Replaces the permission step in Phase 15.
 - [ ] 54.2 Settings, Family says so and offers no permission. Everything that stays on the phone still works.
 - [x] T15.4 and T15.5 cover both.
+
+---
+
+## Phase 23: Paying for STEAM Buddies
+
+Asked for on 2026-12-29: take real payments, the simplest way, with Stripe through Vercel. **Replaces Phase 6's Pro plan**, which sold something nobody needs any more. Its Stripe code is reused.
+
+### What this phase does not do
+
+No payment for the Helper (still free in beta), no yearly price, no free trial, no coupons, no in-app switch from one plan to the other (cancel, then pick the other), no payments to buddies, no new library, still 12 functions.
+
+### Feature 55: Buying a plan
+
+- [ ] 55.1 Buddy is $20 a month, College Buddy $50 a month. The button is only on a match, so nobody pays before there is someone to talk to.
+- [ ] 55.2 Before the button: the price, that it renews every month until cancelled, how to cancel, and a box where an adult confirms.
+- [ ] 55.3 Payment happens on Stripe's own page. Coming back, Settings shows the plan, or says it is still confirming.
+- [ ] 55.4 Only a signed message from Stripe gives a paid plan. An admin can still give one by hand.
+- [ ] 55.5 One subscription per account.
+
+### Feature 56: Stopping
+
+- [ ] 56.1 Settings, Manage subscription opens Stripe's page to cancel or change the card. The plan ends when Stripe says so.
+- [ ] 56.2 Deleting the account cancels the subscription first. If that fails, nothing is deleted.
+- [ ] 56.3 Late, repeated or failed messages from Stripe never bring back a cancelled plan or lose a paid one.
+
+### Phase 23 tests
+
+- [x] T23.1 to T23.4 Unit: which messages give which plan; late, repeated and failed messages; starting to pay; deleting an account.
+- [x] T23.5 E2E: buy on a match, message, cancel in Settings; nothing for sale without a match; coming back without paying.
+- [ ] T23.6 By hand on the live site: one real payment, the plan arrives, cancel, refund it in Stripe.

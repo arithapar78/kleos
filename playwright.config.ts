@@ -18,24 +18,16 @@ export default defineConfig({
   timeout: 30_000,
   projects: [
     {
-      // The app as it actually ships: selling switched off.
+      // The app as it actually ships: STEAM Buddies, and so selling, switched off.
       name: 'iphone',
       use: { ...phone, baseURL: 'http://localhost:4173' },
       testIgnore: ['plan.spec.ts', 'buddy.spec.ts'],
     },
     {
-      // The same app with ENABLE_PRO set, so Phase 6's upgrade flow keeps
-      // being tested end to end even though nothing is for sale today. It
-      // builds into its own folder so the two servers never race.
-      name: 'iphone-pro',
-      use: { ...phone, baseURL: 'http://localhost:4174' },
-      testMatch: 'plan.spec.ts',
-    },
-    {
-      // STEAM Buddies switched on, with made-up people.
+      // STEAM Buddies switched on, with made-up people and pretend payments.
       name: 'iphone-buddy',
       use: { ...phone, baseURL: 'http://localhost:4175' },
-      testMatch: 'buddy.spec.ts',
+      testMatch: ['buddy.spec.ts', 'plan.spec.ts'],
     },
   ],
   webServer: [
@@ -45,12 +37,6 @@ export default defineConfig({
       reuseExistingServer: false,
       // Tests never call the real AI, whatever .env.local holds.
       env: { FORCE_MOCK_AI: '1' },
-    },
-    {
-      command: 'npx vite build --outDir dist-pro && npx vite preview --outDir dist-pro --port 4174 --strictPort',
-      url: 'http://localhost:4174',
-      reuseExistingServer: false,
-      env: { ENABLE_PRO: '1', FORCE_MOCK_AI: '1' },
     },
     {
       command: 'npx vite build --outDir dist-buddy && npx vite preview --outDir dist-buddy --port 4175 --strictPort',

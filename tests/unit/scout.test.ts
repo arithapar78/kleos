@@ -3,7 +3,7 @@
 // All of it runs against fakes, so no API key, no Stripe and no network.
 
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import { mockBillingAllowed, proEnabled } from '../../server/billing'
+import { billingAvailable, mockBillingAllowed } from '../../server/billing'
 import {
   askScout,
   attachmentProblem,
@@ -51,7 +51,8 @@ function request(over: Partial<ScoutRequest> = {}): ScoutRequest {
 }
 
 afterEach(() => {
-  delete process.env.ENABLE_PRO
+  delete process.env.BUDDY_PILOT_ENABLED
+  delete process.env.BUDDY_ADMIN_EMAILS
   delete process.env.VERCEL_ENV
 })
 
@@ -69,22 +70,26 @@ describe('T7.1 nothing to count', () => {
   })
 })
 
-describe('T7.2 the Pro switch', () => {
-  it('is off unless the server is told otherwise', () => {
-    expect(proEnabled()).toBe(false)
+// Phase 23 replaced the Pro switch: what is sold now is STEAM Buddies.
+describe('T7.2 when anything is for sale', () => {
+  it('is nothing unless STEAM Buddies is open', () => {
+    expect(billingAvailable()).toBe(false)
     expect(mockBillingAllowed()).toBe(false)
   })
 
-  it('comes back on with ENABLE_PRO, and the pretend upgrade with it', () => {
-    process.env.ENABLE_PRO = '1'
-    expect(proEnabled()).toBe(true)
+  it('offers the pretend payment when it is open with no Stripe settings', () => {
+    process.env.BUDDY_PILOT_ENABLED = '1'
+    process.env.BUDDY_ADMIN_EMAILS = 'admin@example.com'
+    expect(billingAvailable()).toBe(true)
     expect(mockBillingAllowed()).toBe(true)
   })
 
-  it('never allows the pretend upgrade on the live site, even switched on', () => {
-    process.env.ENABLE_PRO = '1'
+  it('never allows the pretend payment on the live site', () => {
+    process.env.BUDDY_PILOT_ENABLED = '1'
+    process.env.BUDDY_ADMIN_EMAILS = 'admin@example.com'
     process.env.VERCEL_ENV = 'production'
     expect(mockBillingAllowed()).toBe(false)
+    expect(billingAvailable()).toBe(false)
   })
 })
 

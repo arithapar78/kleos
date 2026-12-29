@@ -1,104 +1,89 @@
-// T6.6: the Pro plan, driven through the real app at iPhone size.
+// T23.5: buying and cancelling a STEAM Buddies plan, driven through the real
+// app at iPhone size.
 //
-// The preview server has no Stripe keys, so Settings offers the clearly
-// labelled pretend upgrade. That is the whole point of MOCK mode: the flow
-// can be tested end to end without a Stripe account or a card.
-//
-// Phase 7 switched selling off, so this file runs against its own preview
-// server started with ENABLE_PRO=1 (see playwright.config.ts, project
-// "iphone-pro"). Nothing here ships today; it is kept working for the day it
-// is switched back on. What users actually see is covered in scout.spec.ts.
+// The preview server has no Stripe settings, so the button is the clearly
+// labelled pretend payment. That is the whole point of MOCK mode: the flow can
+// be tested without a Stripe account or a card. It shares the STEAM Buddies
+// server with buddy.spec.ts (see playwright.config.ts).
 
-import { expect, test } from '@playwright/test'
+import { expect, test, type Page } from '@playwright/test'
 import { signInForTest } from './helpers/account'
-import { openFreshApp, photoFile } from './helpers/app'
+import { openFreshApp } from './helpers/app'
 
-test.beforeEach(async ({ page }) => {
+const post = (page: Page, path: string, body: unknown, email?: string) =>
+  page.evaluate(
+    async ([url, json, as]) => {
+      let token = localStorage.getItem('trophy-case.session')
+      const send = (to: string, data: string) =>
+        fetch(to, { method: 'POST', headers: { 'content-type': 'application/json', authorization: `Bearer ${token}` }, body: data }).then((r) => r.json())
+      if (as) token = ((await send('/api/auth/dev', JSON.stringify({ email: as }))) as { token: string }).token
+      return send(url!, json!)
+    },
+    [path, JSON.stringify(body), email] as const,
+  ) as Promise<{ ok: boolean; admin?: { profiles: { userId: string; email: string }[] } }>
+
+// An approved buddy who likes something no other test uses.
+async function makeBuddy(page: Page, interest: string) {
+  const email = `buddy-${interest.toLowerCase()}@example.com`
+  const applied = await post(page, '/api/buddy/enroll', { firstName: 'Bo', kind: 'school', grade: 11, interests: [interest], about: 'Happy to help.', agrees: true, adultOrParentOk: true }, email)
+  expect(applied.ok).toBe(true)
+  const state = await post(page, '/api/buddy/me', {}, 'admin@example.com')
+  const userId = state.admin?.profiles.find((p) => p.email === email)?.userId
+  expect((await post(page, '/api/buddy/admin-profile', { userId, approve: true }, 'admin@example.com')).ok).toBe(true)
+}
+
+async function findMatch(page: Page, interest: string) {
+  await page.getByRole('tab', { name: 'Buddies' }).click()
+  await page.getByTestId('look-for-buddy').click()
+  await page.getByTestId('interest-typed').fill(interest)
+  await page.getByTestId('helper-buddy-grade-9').click()
+  await page.getByTestId('buddy-search').click()
+  await expect(page.getByTestId('match-school')).toContainText('Bo')
+}
+
+test('buy a plan on a match, message them, then cancel in Settings', async ({ page }) => {
   await openFreshApp(page)
+  await makeBuddy(page, 'Falconry')
+  await signInForTest(page, 'plan-buy')
+  await findMatch(page, 'Falconry')
+
+  await expect(page.getByTestId('buy-plan')).toContainText('renews every month until you cancel')
+  await expect(page.getByTestId('buy-note')).toContainText('Test mode')
+  await expect(page.getByTestId('buy-start')).toBeDisabled()
+  await page.getByTestId('buy-adult').check()
+  if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/buy.png`, fullPage: true })
+  await page.getByTestId('buy-start').click()
+
+  await expect(page.getByTestId('match-start')).toBeVisible()
+  await expect(page.getByTestId('buy-plan')).toHaveCount(0)
+
+  await page.getByRole('button', { name: 'Settings' }).click()
+  await expect(page.getByTestId('plan-name')).toContainText('You are on Buddy, $20/month')
+  if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/settings.png` })
+  await page.getByTestId('manage-subscription').click()
+  await expect(page.getByTestId('plan-section')).toHaveCount(0)
 })
 
-test('signed out there is no upgrade offer', async ({ page }) => {
+test('nothing is for sale without a match, and Settings has no sales pitch', async ({ page }) => {
+  await openFreshApp(page)
+  await signInForTest(page, 'plan-none')
+  await page.getByRole('tab', { name: 'Buddies' }).click()
+  await page.getByTestId('look-for-buddy').click()
+  await page.getByTestId('interest-typed').fill('Beekeeping')
+  await page.getByTestId('helper-buddy-grade-9').click()
+  await page.getByTestId('buddy-search').click()
+  await expect(page.getByTestId('buddy-results')).toContainText('No match yet')
+  await expect(page.getByTestId('buy-start')).toHaveCount(0)
   await page.getByRole('button', { name: 'Settings' }).click()
-  const settings = page.getByRole('dialog', { name: 'Settings' })
-
-  await expect(settings.getByTestId('account-section')).toContainText('Sign in to use the AI features')
-  await expect(settings.getByTestId('plan-section')).toHaveCount(0)
-  await expect(settings.getByTestId('upgrade')).toHaveCount(0)
+  await expect(page.getByTestId('account-section')).toBeVisible()
+  await expect(page.getByTestId('plan-section')).toHaveCount(0)
 })
 
-test('upgrading moves the account to Pro and raises the limit', async ({ page }) => {
-  await signInForTest(page, 'plan-upgrade')
-  await page.getByRole('button', { name: 'Settings' }).click()
-  const settings = page.getByRole('dialog', { name: 'Settings' })
-
-  await expect(settings.getByTestId('plan-name')).toContainText('You are on Free')
-  await expect(settings.getByTestId('plan-mock-note')).toBeVisible()
-
-  await settings.getByTestId('upgrade').click()
-
-  await expect(settings.getByTestId('plan-name')).toContainText('You are on Pro')
-  // The offer is replaced by the way out.
-  await expect(settings.getByTestId('upgrade')).toHaveCount(0)
-  await expect(settings.getByTestId('manage-subscription')).toBeVisible()
-})
-
-test('the plan lives on the server, so clearing the app does not grant or lose it', async ({ page }) => {
-  await signInForTest(page, 'plan-server')
-  await page.getByRole('button', { name: 'Settings' }).click()
-  const settings = page.getByRole('dialog', { name: 'Settings' })
-  await settings.getByTestId('upgrade').click()
-  await expect(settings.getByTestId('plan-name')).toContainText('You are on Pro')
-
-  // Wipe everything the app keeps on the device except the sign-in itself.
-  await page.evaluate(() => {
-    const token = localStorage.getItem('trophy-case.session')
-    localStorage.clear()
-    if (token) localStorage.setItem('trophy-case.session', token)
-  })
-  await page.reload()
-
-  await page.getByRole('button', { name: 'Settings' }).click()
-  await expect(page.getByTestId('plan-name')).toContainText('You are on Pro')
-})
-
-test('cancelling returns the account to Free, and the achievements are untouched throughout', async ({ page }) => {
-  await signInForTest(page, 'plan-cancel')
-
-  // Save a real achievement first, so we can prove it survives.
-  await page.getByTestId('camera-input').setInputFiles(photoFile())
-  const sheet = page.getByRole('dialog', { name: 'New achievement' })
-  await sheet.getByLabel('Title').fill('Still here after upgrading')
-  await sheet.getByRole('button', { name: 'Arts', exact: true }).click()
-  await sheet.getByRole('button', { name: 'Save' }).click()
-  await expect(page.getByTestId('achievement-card')).toContainText('Still here after upgrading')
-
-  await page.getByRole('button', { name: 'Settings' }).click()
-  const settings = page.getByRole('dialog', { name: 'Settings' })
-  await settings.getByTestId('upgrade').click()
-  await expect(settings.getByTestId('plan-name')).toContainText('You are on Pro')
-
-  await settings.getByTestId('manage-subscription').click()
-  await expect(settings.getByTestId('plan-name')).toContainText('You are on Free')
-
-  await settings.getByRole('button', { name: 'Close' }).first().click()
-  await expect(page.getByTestId('achievement-card')).toContainText('Still here after upgrading')
-})
-
-test('the app never asks the server to change its own plan', async ({ page }) => {
-  // The only routes that may touch a plan are the Stripe ones. If the app
-  // ever started POSTing a plan somewhere else, this would catch it.
-  const suspicious: string[] = []
-  page.on('request', (req) => {
-    const url = req.url()
-    if (req.method() === 'POST' && /plan|upgrade|pro\b/i.test(url) && !url.includes('/api/stripe/')) {
-      suspicious.push(url)
-    }
-  })
-
-  await signInForTest(page, 'plan-guard')
-  await page.getByRole('button', { name: 'Settings' }).click()
-  await page.getByTestId('upgrade').click()
-  await expect(page.getByTestId('plan-name')).toContainText('You are on Pro')
-
-  expect(suspicious).toEqual([])
+test('coming back from Stripe without paying says so', async ({ page }) => {
+  await openFreshApp(page)
+  await signInForTest(page, 'plan-back')
+  await page.goto('/?billing=cancelled')
+  await expect(page.getByTestId('plan-cancelled')).toContainText('No payment was made')
+  await expect(page.getByTestId('plan-name')).toContainText('You are on Free')
+  expect(page.url()).not.toContain('billing')
 })

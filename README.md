@@ -33,7 +33,7 @@ This is a fresh build. Each phase below is built, tested and tried on a phone be
 | 3. AI photo read (done) | AI drafts the title from the photo. Off by default, a button each time to turn it on. 10 uses per 5 hours |
 | 4. Goal and ranking (done) | Set a goal, see which achievements matter most and what to do next. Export as PDF or text |
 | 5. Accounts (done) | Sign in with Google. The AI limit follows you, not the phone. Achievements still never leave the device |
-| 6. Pro plan (built, switched off) | $10 a month through Stripe. All there and tested, but nothing is for sale until there are users |
+| 6. Pro plan (replaced by Phase 23) | $10 a month through Stripe. The code now sells the STEAM Buddies plans |
 | 7. Scout (done) | A chat that knows your goal and your record, with file upload. No AI limit to worry about |
 | 8. Privacy and age (done) | A public privacy policy page, and a birth month and year check so only people 13 and up can make an account |
 | 9. Categories (done) | A broad starter list for everyone (School, Sports, Arts, Community Service, Work, Clubs & Leadership, Awards, Other) plus up to 20 of your own, made from the details sheet or Settings |
@@ -179,45 +179,44 @@ AI functions are reachable by anyone with a browser and without some ceiling
 one script could run up the whole Anthropic bill. Set a spending cap in the
 Anthropic console as well.
 
-**Selling is switched off.** Every line of the Phase 6 Stripe code is still
-there and still tested; `ENABLE_PRO=1` on the server brings the offer back
-with no code change. The end-to-end tests cover both states: the `iphone`
-project tests the app as it ships, and `iphone-pro` runs the upgrade flow
-against a second preview server started with `ENABLE_PRO=1`.
+**AI is not what is sold.** The old $10 Pro plan is gone. What costs money is
+STEAM Buddies, below.
 
-### The Pro plan (Phase 6, switched off)
+### Taking payments (Phase 23)
 
-Paying is handled by Stripe Checkout, so no card details ever reach this app.
-Upgrading asks our server for an address on Stripe's own payment page and
-sends the browser there. When the payment goes through, Stripe posts a signed
-message to `/api/stripe/webhook`, and that message is the only thing in the
-whole app allowed to move an account between Free and Pro.
+Buddy is $20 a month and College Buddy is $50 a month, paid on Stripe's own
+page, so no card details ever reach this app. When a payment goes through,
+Stripe posts a signed message to `/api/stripe/webhook`, and that message is
+what gives the account its plan. Names and prices live in
+`src/lib/buddyTypes.ts` and are sent to Stripe with each payment, so there are
+no products to create in Stripe.
 
 Setting it up, once, by an adult (Stripe needs a real legal identity):
 
-1. Make an account at https://dashboard.stripe.com/register. You do **not**
-   need to activate it for live payments yet. A new account comes with a
-   sandbox, which is a practice mode with fake cards and no real money.
-2. In the sandbox, **Product catalog**, add a product, `Kleos Pro`,
-   $10 USD, recurring monthly. Copy the **Price ID** (`price_...`).
-3. **API keys**, copy the **secret key** (`sk_test_...` in the sandbox).
-4. **Webhooks**, create an endpoint at `<the live site>/api/stripe/webhook`
-   listening for `checkout.session.completed`,
-   `customer.subscription.updated` and `customer.subscription.deleted`.
-   Reveal and copy the **signing secret** (`whsec_...`).
-5. Put all three into Vercel as `STRIPE_SECRET_KEY`, `STRIPE_PRICE_ID` and
-   `STRIPE_WEBHOOK_SECRET`. Never paste them into chat or into code.
+1. Vercel: move the team to **Pro**. The free plan is for non-commercial use.
+2. Stripe: make an account and finish activating it (legal name, bank, tax).
+3. Vercel, **Integrations**, **Stripe**, **Install**, **Import Existing Stripe
+   Account**, then connect it to the `kleos` project. This adds
+   `STRIPE_SECRET_KEY` by itself. Check it is there under that exact name.
+4. Stripe, live mode, **Webhooks**, add an endpoint at
+   `https://trophy-case-trophy-case.vercel.app/api/stripe/webhook` for
+   `checkout.session.completed`, `customer.subscription.updated` and
+   `customer.subscription.deleted`. Copy its signing secret (`whsec_...`) into
+   Vercel as `STRIPE_WEBHOOK_SECRET`. Never paste it into chat or code.
+5. Stripe, live mode, **Settings, Billing, Customer portal**: make sure
+   customers can cancel, at the end of the billing period, then **Save**.
+   Without this, Manage subscription does not open.
+6. Redeploy. The Buy button shows up on a match in the Buddies tab.
 
-Test with Stripe's card `4242 4242 4242 4242`, any future expiry, any CVC.
+To practise first, use a Stripe sandbox's keys, webhook and portal instead, and
+pay with card `4242 4242 4242 4242`. The app says "Practice mode". Do not leave
+sandbox keys on the live site: that card is public, so anyone could get a plan.
 
-Locally, with none of the three set, Settings offers a clearly labelled
-pretend upgrade that flips the plan with no payment, which is what the tests
-use. It is refused on the live site.
+To stop selling, remove `STRIPE_WEBHOOK_SECRET` only after every subscription
+is cancelled in Stripe: without it, cancellations no longer reach the app.
 
-**Before charging a real person:** activate the Stripe account (bank, legal
-name, tax details), move Vercel off the Hobby plan (it is for non-commercial
-use only), and publish terms and a privacy policy that a lawyer has read. The
-customers would be parents and the users are minors.
+Locally, with neither setting, the button gives the plan with no payment and
+says so. That is what the tests use, and it is refused on the live site.
 
 ### The AI key
 

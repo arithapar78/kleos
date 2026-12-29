@@ -45,11 +45,11 @@ The server stores exactly this, and nothing else:
 
 - a random user id
 - the email address Google confirmed (or, in local development only, a typed one)
-- the plan: `free` or `pro`
+- the plan
 - when the account was made
 - the sign-in tokens for that account, which expire after 90 days
 - the times of the AI uses in the last 5 hours, which expire on their own
-- from Phase 6, once someone has paid: the Stripe customer id and the
+- once someone has paid: the Stripe customer id, the subscription id and the
   subscription's status (`active`, `canceled` and so on)
 
 That is the whole list, apart from the STEAM Buddies plan, profiles and chats (Phase 22, below). **No photos, no goal, no rankings, no IP addresses, no analytics.** The records live in Upstash Redis, reached only by the serverless functions. Vercel, the host, keeps its own ordinary short-lived request logs (time, address, path) like any web host; the app adds nothing to them.
@@ -58,12 +58,14 @@ That is the whole list, apart from the STEAM Buddies plan, profiles and chats (P
 
 Sign-in uses Google Identity Services, which means Google sees that someone signed in to this app. Nothing about the achievements goes to Google.
 
-### Paying (Phase 6)
+### Paying (Phase 6, and Phase 23)
 Payment happens on Stripe's own page, not in this app. **No card number, expiry, CVC or billing address ever reaches this app or its server**, which is the main reason for using Stripe Checkout rather than building a payment form. What comes back is a customer id, which is a reference, not a card.
 
 Stripe is therefore a third party that sees the payer: their card, their email and their billing country. That is unavoidable for taking money, and it is the only third party besides Anthropic (the AI) and Google (sign-in) in the whole app.
 
-Changing a plan is one-directional on purpose: only a message from Stripe, checked against a shared secret, can move an account between Free and Pro. Nothing the app or a phone sends can do it.
+Stripe is told the payer's account email, our random account id and the plan's name. It is never told an achievement, an interest, a school or who the buddy is.
+
+Only a message from Stripe, checked against a shared secret, or an admin giving a plan by hand can change a plan. "Delete my account" cancels the subscription first; if that fails, nothing is deleted and the app says so. Stripe keeps its own payment records, as the law requires of it.
 
 ### Scout and attached files (Phase 7)
 Scout is a chat that already knows the goal and the achievements. Every message sends, to the same serverless function and on to Anthropic: the goal, the **words** of every achievement (never their photos), the recent part of the conversation, and any file attached to that one message. The conversation itself is kept on the device with everything else; the server stores none of it.

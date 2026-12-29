@@ -19,7 +19,7 @@ export default function BuddiesView({ onOpenSettings }: { onOpenSettings: () => 
   const child = currentChild()
   const tooYoung = child !== undefined && isUnder13(child)
   const { user } = useAccount()
-  const { status, state } = useBuddy(!tooYoung)
+  const { status, state, billing } = useBuddy(!tooYoung)
   const home = () => setScreen({ at: 'home' })
 
   const thread = screen.at === 'chat' ? state?.threads.find((t) => t.id === screen.id) : undefined
@@ -29,8 +29,8 @@ export default function BuddiesView({ onOpenSettings }: { onOpenSettings: () => 
   return (
     <div className="flex flex-col gap-4" data-testid="buddies-view">
       {at !== 'home' && <button type="button" onClick={home} className={`${quietButton} self-start`}>← Buddies</button>}
-      {at === 'about' && <BuddyAbout />}
-      {state && at === 'find' && <BuddyFind plan={state.plan} taken={state.threads.filter((t) => t.me === 'student' && !t.closed).map((t) => t.kind)} onStart={(match, search) => setScreen({ at: 'start', match, search })} />}
+      {at === 'about' && <BuddyAbout billing={billing} />}
+      {state && at === 'find' && <BuddyFind plan={state.plan} billing={billing} taken={state.threads.filter((t) => t.me === 'student' && !t.closed).map((t) => t.kind)} onStart={(match, search) => setScreen({ at: 'start', match, search })} />}
       {state && screen.at === 'start' && <BuddyStart match={screen.match} search={screen.search} onSent={home} />}
       {thread && <BuddyChat thread={thread} onGone={home} />}
       {state && at === 'enroll' && <BuddyEnroll profile={state.profile} onDone={home} />}

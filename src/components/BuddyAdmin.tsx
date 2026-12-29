@@ -115,7 +115,7 @@ function GivePlan() {
   return (
     <section className={cardClass} data-testid="admin-plan">
       <h3 className="label-mono">Give a student a plan</h3>
-      <p className="text-sm text-ink/70">Until paying is set up, this is how a student gets Buddy or College Buddy.</p>
+      <p className="text-sm text-ink/70">Gives Buddy or College Buddy without paying. It does not start or stop a Stripe payment.</p>
       <label className="flex flex-col gap-1 text-sm font-medium">
         Email they sign in with
         <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} data-testid="plan-email" className={boxClass} />

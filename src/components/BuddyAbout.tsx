@@ -1,4 +1,5 @@
 import { BUDDY_PLAN_INFO, BUDDY_PLANS } from '../lib/buddyTypes'
+import type { BillingConfig } from '../lib/account'
 import PrivacyLink from './PrivacyLink'
 import { cardClass } from './BuddyParts'
 
@@ -17,7 +18,7 @@ const SAFETY = [
 ]
 
 // Feature 48.2: what this is, in plain words. Works signed out and offline.
-export default function BuddyAbout() {
+export default function BuddyAbout({ billing }: { billing?: BillingConfig }) {
   return (
     <div className="flex flex-col gap-4" data-testid="buddy-about">
       <div className="rounded-3xl bg-panel p-5 text-panel-ink">
@@ -50,7 +51,9 @@ export default function BuddyAbout() {
             </li>
           ))}
         </ul>
-        <p className="text-sm text-ink/70">Paying isn't set up yet, so nobody is charged today.</p>
+        <p className="text-sm text-ink/70">{billing?.available
+          ? 'Look for your buddy first, for free. You can only buy a plan once Scout finds someone. Plans renew every month until you cancel, in Settings.'
+          : "Paying isn't set up yet, so nobody is charged today."}</p>
       </section>
 
       <section className={cardClass}>

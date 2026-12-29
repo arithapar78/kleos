@@ -5,13 +5,17 @@
 import { useSyncExternalStore } from 'react'
 import type { UsageStatus } from './aiUsage'
 import type { CreditStatus } from './credits'
+import type { BuddyPlan, PaidPlan } from './buddyTypes'
+import { profileHeaders } from './family'
 
 export interface AccountUser {
   email: string
   plan: 'free' | 'pro'
   subscriptionStatus?: string | null
-  // Whether "Manage subscription" has anything to open yet.
-  canManage?: boolean
+  // Phase 23: the STEAM Buddies plan, and whether they pay for it through
+  // Stripe (an admin can also give a plan).
+  buddyPlan?: BuddyPlan
+  subscribed?: boolean
 }
 
 export interface AccountState {
@@ -29,12 +33,13 @@ export interface AccountState {
 }
 
 export interface BillingConfig {
-  // Whether upgrading is possible on this server at all.
+  // Whether paying is possible on this server at all.
   available: boolean
-  // True when there are no Stripe keys, so the upgrade is a clearly
-  // labelled pretend one for local development and tests.
+  // True when there are no Stripe keys, so paying is a clearly
+  // labelled pretend for local development and tests.
   mock: boolean
-  priceText: string
+  // True with Stripe's practice keys: its page is real, the money is not.
+  testMode?: boolean
 }
 
 export interface ServerConfig {
@@ -131,7 +136,8 @@ export async function refreshAccount(): Promise<void> {
   }
   try {
     const me = await call<{ user: AccountUser; usage: UsageStatus; credits?: CreditStatus; consents?: string[] }>('/api/me')
-    emit({ user: me.user, usage: me.usage, credits: me.credits, consents: me.consents ?? [] })
+    // Keep what is not the server's to know, like just being back from Stripe.
+    emit({ ...state, user: me.user, usage: me.usage, credits: me.credits, consents: me.consents ?? [] })
   } catch (err) {
     // Signed out by the server: handled in call(). Anything else (no
     // signal) keeps the last known state so the app still opens offline.
@@ -194,11 +200,10 @@ export async function deleteAccount(): Promise<void> {
 interface BillingAnswer {
   url?: string
   mock?: boolean
-  alreadyPro?: boolean
 }
 
-async function startBilling(path: string): Promise<void> {
-  const answer = await call<BillingAnswer>(path, { method: 'POST' })
+async function startBilling(path: string, init: RequestInit = {}): Promise<void> {
+  const answer = await call<BillingAnswer>(path, { method: 'POST', ...init })
   if (answer.url) {
     // A full page move, not a popup: a popup does not come back properly
     // inside an app launched from the Home Screen.
@@ -208,8 +213,11 @@ async function startBilling(path: string): Promise<void> {
   await refreshAccount()
 }
 
-export async function startUpgrade(): Promise<void> {
-  await startBilling('/api/stripe/checkout')
+export async function startPaying(plan: PaidPlan, adultOk: boolean): Promise<void> {
+  await startBilling('/api/stripe/checkout', {
+    headers: { 'content-type': 'application/json', ...profileHeaders() },
+    body: JSON.stringify({ plan, adultOk }),
+  })
 }
 
 export async function openSubscriptionPage(): Promise<void> {
@@ -247,7 +255,7 @@ export async function confirmUpgrade(sleep = (ms: number) => new Promise((r) => 
   try {
     for (let attempt = 0; attempt < CONFIRM_TRIES; attempt += 1) {
       await refreshAccount()
-      if (state.user?.plan === 'pro') return
+      if (state.user?.subscribed) return
       if (attempt < CONFIRM_TRIES - 1) await sleep(CONFIRM_GAP_MS)
     }
   } finally {

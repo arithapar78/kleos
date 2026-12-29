@@ -1,31 +1,24 @@
-// Phase 6 tests: the Pro plan. Checking that a message really came from
-// Stripe, that the right messages flip the right plan, that a repeat does
-// nothing, and that the plan's ceiling is enforced.
-//
-// Phase 7 switched selling off and gave both plans the same ceiling, so
-// these tests set ENABLE_PRO themselves. The machinery still has to work
-// for the day it is switched back on.
+// Paying for STEAM Buddies (Phase 23, on Phase 6's Stripe code). Checking
+// that a message really came from Stripe, that the right messages give the
+// right plan, that late or repeated ones do no harm, and that nobody is
+// charged twice or after deleting their account.
 //
 // All of it runs against the in-memory store with fake Stripe messages, so
 // no Stripe account, no keys and no network.
 
 import { Readable } from 'node:stream'
 import type { IncomingMessage, ServerResponse } from 'node:http'
-import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { signIn } from '../../server/auth'
-import { applyPlanChange } from '../../server/billing'
 import { memoryStore, type Store, type User } from '../../server/store'
 import { setStoreForTests } from '../../server/storeInstance'
-import {
-  encodeParams,
-  parseEvent,
-  planChangeFromEvent,
-  signPayload,
-  verifyStripeSignature,
-} from '../../server/stripe'
+import { encodeParams, signPayload, verifyStripeSignature } from '../../server/stripe'
 import { USES_PER_WINDOW, useOne } from '../../server/usage'
 import checkoutHandler from '../../api/stripe/checkout'
-import webhookHandler from '../../api/stripe/webhook'
+import configHandler from '../../api/config'
+import meHandler from '../../api/me'
+import portalHandler from '../../api/stripe/portal'
+import { POST as webhook } from '../../api/stripe/webhook'
 
 const WEBHOOK_SECRET = 'whsec_test_secret'
 const NOW = 1_800_000_000_000 // a fixed moment, so the tests never drift
@@ -35,72 +28,86 @@ let store: Store
 beforeEach(() => {
   store = memoryStore()
   setStoreForTests(store)
-  // Phase 7 switched selling off by default. These tests are about the
-  // Stripe machinery, so they switch it back on.
-  process.env.ENABLE_PRO = '1'
-  process.env.STRIPE_SECRET_KEY = 'sk_test_fake'
-  process.env.STRIPE_PRICE_ID = 'price_fake'
+  process.env.BUDDY_PILOT_ENABLED = '1'
+  process.env.BUDDY_ADMIN_EMAILS = 'admin@example.com'
+  process.env.STRIPE_SECRET_KEY = 'sk_live_fake'
   process.env.STRIPE_WEBHOOK_SECRET = WEBHOOK_SECRET
+  vi.spyOn(console, 'error').mockImplementation(() => undefined)
 })
 
 afterEach(() => {
   setStoreForTests(undefined)
-  delete process.env.STRIPE_SECRET_KEY
-  delete process.env.STRIPE_PRICE_ID
-  delete process.env.STRIPE_WEBHOOK_SECRET
-  delete process.env.VERCEL_ENV
-  delete process.env.ENABLE_PRO
+  vi.restoreAllMocks()
+  vi.unstubAllGlobals()
+  for (const key of ['BUDDY_PILOT_ENABLED', 'BUDDY_ADMIN_EMAILS', 'STRIPE_SECRET_KEY', 'STRIPE_WEBHOOK_SECRET', 'VERCEL_ENV']) delete process.env[key]
 })
 
-interface FakeResponse extends ServerResponse {
-  sent: { status: number; body: Record<string, unknown> }
+interface Sent {
+  status: number
+  body: Record<string, unknown>
 }
 
-function fakeResponse(): FakeResponse {
+type Handler = (req: IncomingMessage, res: ServerResponse) => Promise<void>
+
+async function call(handler: Handler, options: { token?: string; body?: unknown; method?: string; headers?: Record<string, string> } = {}): Promise<Sent> {
+  const req = Readable.from([JSON.stringify(options.body ?? {})]) as unknown as IncomingMessage
+  req.method = options.method ?? 'POST'
+  req.headers = { host: 'kleos.test', ...(options.token && { authorization: `Bearer ${options.token}` }), ...options.headers }
+  const sent: Sent = { status: 0, body: {} }
   const res = {
     statusCode: 200,
     setHeader() {},
     end(text: string) {
-      res.sent = { status: res.statusCode, body: JSON.parse(text) }
+      sent.status = res.statusCode
+      sent.body = JSON.parse(text)
     },
-    sent: { status: 0, body: {} },
   }
-  return res as unknown as FakeResponse
+  await handler(req, res as unknown as ServerResponse)
+  return sent
 }
 
 // A POST to the webhook, signed the way Stripe signs its own.
-function webhookRequest(
-  payload: string,
-  options: { secret?: string; header?: string; at?: number } = {},
-): IncomingMessage {
-  const req = Readable.from([payload]) as unknown as IncomingMessage
-  req.method = 'POST'
-  const at = Math.floor((options.at ?? Date.now()) / 1000)
-  const header = options.header ?? signPayload(payload, options.secret ?? WEBHOOK_SECRET, at)
-  req.headers = { 'stripe-signature': header }
-  return req
+async function deliver(event: unknown, secret = WEBHOOK_SECRET): Promise<Sent> {
+  const payload = JSON.stringify(event, null, 2) // Stripe's own spacing
+  const response = await webhook(
+    new Request('https://kleos.test/api/stripe/webhook', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', 'stripe-signature': signPayload(payload, secret, Math.floor(Date.now() / 1000)) },
+      body: payload,
+    }),
+  )
+  return { status: response.status, body: (await response.json()) as Record<string, unknown> }
 }
 
-function checkoutSessionEvent(id: string, userId: string, customerId = 'cus_123'): string {
-  return JSON.stringify({
-    id,
-    type: 'checkout.session.completed',
-    data: { object: { mode: 'subscription', customer: customerId, client_reference_id: userId } },
+const paid = (id: string, userId: string, over: Record<string, unknown> = {}) => ({
+  id,
+  type: 'checkout.session.completed',
+  data: { object: { id: 'cs_1', mode: 'subscription', payment_status: 'paid', customer: 'cus_1', subscription: 'sub_1', client_reference_id: userId, metadata: { userId, plan: 'buddy' }, ...over } },
+})
+const subscription = (id: string, status: string, over: Record<string, unknown> = {}, type = 'customer.subscription.updated') => ({
+  id,
+  type,
+  data: { object: { id: 'sub_1', customer: 'cus_1', status, metadata: { plan: 'buddy' }, ...over } },
+})
+const deleted = (id: string, over: Record<string, unknown> = {}) => subscription(id, 'canceled', over, 'customer.subscription.deleted')
+
+async function newUser(email = 'parent@example.com') {
+  const { user, token } = await signIn(store, email)
+  const now = async () => (await store.getUser(user.id)) as User
+  return { id: user.id, token, now, plan: async () => (await now()).buddyPlan ?? 'free' }
+}
+
+// Stands in for api.stripe.com and remembers what it was asked.
+function fakeStripe(reply: (path: string, form: URLSearchParams) => { status?: number; body: unknown }) {
+  const asked: { method: string; path: string; form: URLSearchParams }[] = []
+  vi.stubGlobal('fetch', async (url: string, init: { method: string; body?: string }) => {
+    const path = url.replace('https://api.stripe.com/v1/', '')
+    const form = new URLSearchParams(init.body)
+    asked.push({ method: init.method, path, form })
+    const { status = 200, body } = reply(path, form)
+    return { ok: status < 400, status, json: async () => body }
   })
-}
-
-function subscriptionEvent(id: string, status: string, customerId = 'cus_123', type = 'customer.subscription.updated'): string {
-  return JSON.stringify({
-    id,
-    type,
-    data: { object: { customer: customerId, status, metadata: {} } },
-  })
-}
-
-async function proUser(): Promise<User> {
-  const { user } = await signIn(store, 'ari@example.com')
-  await store.putUser({ ...user, plan: 'pro', stripeCustomerId: 'cus_123' })
-  return (await store.getUser(user.id)) as User
+  return asked
 }
 
 describe('T6.1 only Stripe can talk to the webhook', () => {
@@ -135,92 +142,203 @@ describe('T6.1 only Stripe can talk to the webhook', () => {
   })
 
   it('the route refuses a bad signature with a 400 and changes nothing', async () => {
-    const { user } = await signIn(store, 'ari@example.com')
-    const payload = checkoutSessionEvent('evt_bad', user.id)
-    const res = fakeResponse()
-    await webhookHandler(webhookRequest(payload, { secret: 'whsec_wrong' }), res)
-
-    expect(res.sent.status).toBe(400)
-    expect((await store.getUser(user.id))?.plan).toBe('free')
-  })
-
-  it('the route refuses a GET', async () => {
-    const req = Readable.from(['']) as unknown as IncomingMessage
-    req.method = 'GET'
-    req.headers = {}
-    const res = fakeResponse()
-    await webhookHandler(req, res)
-    expect(res.sent.status).toBe(405)
+    const user = await newUser()
+    expect((await deliver(paid('evt_bad', user.id), 'whsec_wrong')).status).toBe(400)
+    expect(await user.plan()).toBe('free')
   })
 })
 
-describe('T6.2 the right messages flip the right plan', () => {
-  it('a completed subscription checkout makes the account Pro and remembers the customer', async () => {
-    const { user } = await signIn(store, 'ari@example.com')
-    const res = fakeResponse()
-    await webhookHandler(webhookRequest(checkoutSessionEvent('evt_1', user.id, 'cus_abc')), res)
-
-    expect(res.sent.status).toBe(200)
-    const after = await store.getUser(user.id)
-    expect(after?.plan).toBe('pro')
-    expect(after?.stripeCustomerId).toBe('cus_abc')
+describe('T23.1 paying gives the plan that was paid for', () => {
+  it('Buddy, and what is remembered about it', async () => {
+    const user = await newUser()
+    expect(await deliver(paid('e1', user.id))).toEqual({ status: 200, body: { ok: true, plan: 'buddy' } })
+    expect(await user.now()).toMatchObject({ buddyPlan: 'buddy', stripeCustomerId: 'cus_1', stripeSubscriptionId: 'sub_1', subscriptionStatus: 'active' })
   })
 
-  it('a cancelled subscription puts the account back on Free', async () => {
-    const user = await proUser()
-    const res = fakeResponse()
-    await webhookHandler(
-      webhookRequest(subscriptionEvent('evt_2', 'canceled', 'cus_123', 'customer.subscription.deleted')),
-      res,
-    )
-
-    expect((await store.getUser(user.id))?.plan).toBe('free')
+  it('College Buddy', async () => {
+    const user = await newUser()
+    await deliver(paid('e1', user.id, { metadata: { plan: 'college' } }))
+    expect(await user.plan()).toBe('college')
   })
 
-  it('keeps Pro while Stripe is retrying a failed card, drops it when the subscription ends', () => {
-    const stillPro = planChangeFromEvent(parseEvent(subscriptionEvent('e', 'past_due'))!)
-    expect(stillPro?.plan).toBe('pro')
-
-    const unpaid = planChangeFromEvent(parseEvent(subscriptionEvent('e', 'unpaid'))!)
-    expect(unpaid?.plan).toBe('free')
+  it('nothing for an unpaid checkout, a one-off payment, or something else sold from the same Stripe account', async () => {
+    const user = await newUser()
+    await deliver(paid('e1', user.id, { payment_status: 'unpaid' }))
+    await deliver(paid('e2', user.id, { mode: 'payment' }))
+    await deliver(paid('e3', user.id, { metadata: {} }))
+    await deliver(paid('e4', user.id, { metadata: { plan: 'free' } }))
+    expect(await user.plan()).toBe('free')
   })
 
-  it('ignores messages it does not act on, and a one-off payment', () => {
-    expect(planChangeFromEvent({ type: 'invoice.created', data: { object: { customer: 'cus_1' } } })).toBeUndefined()
-    expect(
-      planChangeFromEvent({
-        type: 'checkout.session.completed',
-        data: { object: { mode: 'payment', customer: 'cus_1' } },
-      }),
-    ).toBeUndefined()
+  it('keeps the plan while Stripe retries a failed card, and drops it when that gives up or it is cancelled', async () => {
+    const user = await newUser()
+    await deliver(paid('e1', user.id))
+    await deliver(subscription('e2', 'past_due'))
+    expect(await user.plan()).toBe('buddy')
+    await deliver(subscription('e3', 'unpaid'))
+    expect(await user.plan()).toBe('free')
+    await deliver(subscription('e4', 'active'))
+    expect(await user.plan()).toBe('buddy')
+    await deliver(deleted('e5'))
+    expect(await user.plan()).toBe('free')
   })
 
-  it('a message about an account that no longer exists is accepted and changes nothing', async () => {
-    const res = fakeResponse()
-    await webhookHandler(webhookRequest(checkoutSessionEvent('evt_ghost', 'no-such-user', 'cus_ghost')), res)
-    expect(res.sent.status).toBe(200)
-    expect(res.sent.body.unknownAccount).toBe(true)
+  it('accepts a message about an account that no longer exists', async () => {
+    expect((await deliver(paid('e1', 'no-such-user', { customer: 'cus_ghost' }))).body.unknownAccount).toBe(true)
   })
 })
 
-describe('T6.3 the same message twice changes the account once', () => {
-  it('handles a repeat delivery without acting on it again', async () => {
-    const { user } = await signIn(store, 'ari@example.com')
-    const payload = checkoutSessionEvent('evt_same', user.id, 'cus_abc')
+describe('T23.2 late, repeated and failed messages', () => {
+  it('a cancelled subscription never comes back, whatever turns up late', async () => {
+    const user = await newUser()
+    await deliver(paid('e1', user.id))
+    await deliver(deleted('e2'))
+    expect((await deliver(paid('e1', user.id))).body.repeat).toBe(true)
+    await deliver(subscription('e3', 'active'))
+    expect(await user.plan()).toBe('free')
+  })
 
-    const first = fakeResponse()
-    await webhookHandler(webhookRequest(payload), first)
-    expect(first.sent.body.plan).toBe('pro')
+  it('news about an old subscription does not touch the new one', async () => {
+    const user = await newUser()
+    await deliver(paid('e1', user.id))
+    await deliver(deleted('e2'))
+    await deliver(paid('e3', user.id, { subscription: 'sub_2', metadata: { plan: 'college' } }))
+    await deliver(deleted('e4', { id: 'sub_1' }))
+    expect(await user.plan()).toBe('college')
+  })
 
-    // Meanwhile something else downgraded the account. A repeat of the old
-    // message must not quietly upgrade it again.
-    await applyPlanChange(store, { plan: 'free', stripeCustomerId: 'cus_abc', userId: user.id, status: 'canceled' })
+  it('the first payment still settling does not take the plan away', async () => {
+    const user = await newUser()
+    await deliver(paid('e1', user.id))
+    await deliver(subscription('e2', 'incomplete'))
+    expect(await user.plan()).toBe('buddy')
+  })
 
-    const second = fakeResponse()
-    await webhookHandler(webhookRequest(payload), second)
-    expect(second.sent.status).toBe(200)
-    expect(second.sent.body.repeat).toBe(true)
-    expect((await store.getUser(user.id))?.plan).toBe('free')
+  it('if saving fails, the same message works when Stripe sends it again', async () => {
+    const user = await newUser()
+    const save = vi.spyOn(store, 'putUser').mockRejectedValueOnce(new Error('database down'))
+    await expect(deliver(paid('e1', user.id))).rejects.toThrow('database down')
+    save.mockRestore()
+    await deliver(paid('e1', user.id))
+    expect(await user.plan()).toBe('buddy')
+  })
+})
+
+describe('T23.3 starting to pay', () => {
+  const page = () => ({ body: { url: 'https://checkout.stripe.com/c/pay_1' } })
+  const buy = (token: string | undefined, body: unknown = { plan: 'buddy', adultOk: true }, headers?: Record<string, string>) => call(checkoutHandler, { token, body, headers })
+
+  it('sends Stripe the price the app shows, monthly, with the account and plan attached', async () => {
+    const user = await newUser()
+    const asked = fakeStripe(page)
+    expect(await buy(user.token, { plan: 'college', adultOk: true })).toEqual({ status: 200, body: { ok: true, url: 'https://checkout.stripe.com/c/pay_1' } })
+    const { path, form } = asked[0]
+    expect(path).toBe('checkout/sessions')
+    expect(Object.fromEntries(form)).toMatchObject({
+      mode: 'subscription',
+      'line_items[0][price_data][unit_amount]': '5000',
+      'line_items[0][price_data][currency]': 'usd',
+      'line_items[0][price_data][recurring][interval]': 'month',
+      'line_items[0][price_data][product_data][name]': 'Kleos College Buddy',
+      client_reference_id: user.id,
+      'metadata[plan]': 'college',
+      'subscription_data[metadata][plan]': 'college',
+      'subscription_data[metadata][userId]': user.id,
+      customer_email: 'parent@example.com',
+      success_url: 'https://kleos.test/?billing=success',
+    })
+    // Opening the page is not paying.
+    expect(await user.plan()).toBe('free')
+  })
+
+  it('charges $20 for Buddy', async () => {
+    const asked = fakeStripe(page)
+    await buy((await newUser()).token)
+    expect(asked[0].form.get('line_items[0][price_data][unit_amount]')).toBe('2000')
+  })
+
+  it('refuses: signed out, no adult, an unknown plan, under 13, a GET', async () => {
+    const asked = fakeStripe(page)
+    const { token } = await newUser()
+    expect((await buy(undefined)).body.code).toBe('signin')
+    expect((await buy(token, { plan: 'buddy' })).status).toBe(400)
+    expect((await buy(token, { plan: 'free', adultOk: true })).status).toBe(400)
+    expect((await buy(token, undefined, { 'x-profile-under-13': '1' })).status).toBe(403)
+    expect((await call(checkoutHandler, { token, method: 'GET' })).status).toBe(405)
+    expect(asked).toEqual([])
+  })
+
+  it('never sells a second subscription, but does sell to someone on a gifted plan', async () => {
+    const asked = fakeStripe(page)
+    const user = await newUser()
+    await deliver(paid('e1', user.id))
+    expect((await buy(user.token, { plan: 'college', adultOk: true })).status).toBe(409)
+    expect(asked).toEqual([])
+    const gifted = await newUser('gift@example.com')
+    await store.putUser({ ...(await gifted.now()), buddyPlan: 'buddy' })
+    expect((await buy(gifted.token, { plan: 'college', adultOk: true })).status).toBe(200)
+  })
+
+  it('starts fresh when the customer is left over from practice mode', async () => {
+    const user = await newUser()
+    await store.putUser({ ...(await user.now()), stripeCustomerId: 'cus_practice' })
+    const asked = fakeStripe((_, form) => (form.has('customer') ? { status: 400, body: { error: { message: 'No such customer' } } } : page()))
+    expect((await buy(user.token)).body.url).toBeTruthy()
+    expect(asked).toHaveLength(2)
+  })
+
+  it('says so when Stripe is unreachable', async () => {
+    fakeStripe(() => ({ status: 500, body: {} }))
+    expect((await buy((await newUser()).token)).status).toBe(502)
+  })
+
+  it('needs both settings, and the live site never pretends', async () => {
+    delete process.env.STRIPE_WEBHOOK_SECRET
+    const { token, plan } = await newUser()
+    process.env.VERCEL_ENV = 'production'
+    expect((await buy(token)).status).toBe(503)
+    expect(await plan()).toBe('free')
+    delete process.env.VERCEL_ENV
+    expect((await buy(token)).body.mock).toBe(true)
+    expect(await plan()).toBe('buddy')
+    await call(portalHandler, { token })
+    expect(await plan()).toBe('free')
+  })
+
+  it('tells the app when it is only practice mode', async () => {
+    const billing = async () => (await call(configHandler, { method: 'GET' })).body.billing
+    expect(await billing()).toEqual({ available: true, mock: false, testMode: false })
+    process.env.STRIPE_SECRET_KEY = 'sk_test_fake'
+    expect(await billing()).toEqual({ available: true, mock: false, testMode: true })
+  })
+})
+
+describe('T23.4 deleting an account stops the payments', () => {
+  it('cancels at Stripe first, then deletes', async () => {
+    const user = await newUser()
+    await deliver(paid('e1', user.id))
+    const asked = fakeStripe(() => ({ body: {} }))
+    expect((await call(meHandler, { token: user.token, method: 'DELETE' })).status).toBe(200)
+    expect(asked).toMatchObject([{ method: 'DELETE', path: 'subscriptions/sub_1' }])
+    expect(await user.now()).toBeUndefined()
+  })
+
+  it('deletes nothing if Stripe could not cancel', async () => {
+    const user = await newUser()
+    await deliver(paid('e1', user.id))
+    fakeStripe(() => ({ status: 500, body: {} }))
+    expect((await call(meHandler, { token: user.token, method: 'DELETE' })).status).toBe(502)
+    expect(await user.plan()).toBe('buddy')
+  })
+
+  it('goes ahead when Stripe says the subscription is already gone, or there never was one', async () => {
+    const user = await newUser()
+    await deliver(paid('e1', user.id))
+    fakeStripe(() => ({ status: 404, body: {} }))
+    expect((await call(meHandler, { token: user.token, method: 'DELETE' })).status).toBe(200)
+    const asked = fakeStripe(() => ({ status: 500, body: {} }))
+    expect((await call(meHandler, { token: (await newUser('free@example.com')).token, method: 'DELETE' })).status).toBe(200)
+    expect(asked).toEqual([])
   })
 })
 
@@ -231,7 +349,8 @@ describe('T6.3 the same message twice changes the account once', () => {
 // day selling is switched back on.
 describe('T6.4 the plan decides the ceiling and the server enforces it', () => {
   it('allows exactly the plan ceiling on Pro and refuses the next one', async () => {
-    const user = await proUser()
+    const { user: free } = await signIn(store, 'pro@example.com')
+    const user = { ...free, plan: 'pro' as const }
     const limit = USES_PER_WINDOW.pro
 
     for (let i = 0; i < limit; i += 1) {
@@ -255,55 +374,6 @@ describe('T6.4 the plan decides the ceiling and the server enforces it', () => {
     // metering again and this test should stop them.
     expect(USES_PER_WINDOW.free).toBeGreaterThanOrEqual(100)
     expect(USES_PER_WINDOW.free).toBe(USES_PER_WINDOW.pro)
-  })
-})
-
-describe('T6.5 the upgrade route needs a sign-in', () => {
-  it('refuses with no token', async () => {
-    const req = Readable.from(['{}']) as unknown as IncomingMessage
-    req.method = 'POST'
-    req.headers = {}
-    const res = fakeResponse()
-    await checkoutHandler(req, res)
-
-    expect(res.sent.status).toBe(401)
-    expect(res.sent.body.code).toBe('signin')
-  })
-
-  it('refuses a GET', async () => {
-    const req = Readable.from(['']) as unknown as IncomingMessage
-    req.method = 'GET'
-    req.headers = {}
-    const res = fakeResponse()
-    await checkoutHandler(req, res)
-    expect(res.sent.status).toBe(405)
-  })
-
-  it('the pretend upgrade works with no Stripe keys, and is refused on the live site', async () => {
-    delete process.env.STRIPE_SECRET_KEY
-    delete process.env.STRIPE_PRICE_ID
-    delete process.env.STRIPE_WEBHOOK_SECRET
-
-    const { token, user } = await signIn(store, 'ari@example.com')
-    const req = Readable.from(['{}']) as unknown as IncomingMessage
-    req.method = 'POST'
-    req.headers = { authorization: `Bearer ${token}`, host: 'localhost:4173' }
-    const res = fakeResponse()
-    await checkoutHandler(req, res)
-
-    expect(res.sent.body.mock).toBe(true)
-    expect((await store.getUser(user.id))?.plan).toBe('pro')
-
-    // Same request, but this is the live site: no pretending.
-    process.env.VERCEL_ENV = 'production'
-    const { token: liveToken } = await signIn(store, 'live@example.com')
-    const liveReq = Readable.from(['{}']) as unknown as IncomingMessage
-    liveReq.method = 'POST'
-    liveReq.headers = { authorization: `Bearer ${liveToken}` }
-    const liveRes = fakeResponse()
-    await checkoutHandler(liveReq, liveRes)
-
-    expect(liveRes.sent.status).toBe(503)
   })
 })
 

@@ -8,7 +8,7 @@
 
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import { authenticate } from '../../server/auth.js'
-import { mockBillingAllowed, setPlanForTestingOrMock } from '../../server/billing.js'
+import { mockBillingAllowed, setMockPlan } from '../../server/billing.js'
 import { sendJson } from '../../server/http.js'
 import { getStore } from '../../server/storeInstance.js'
 import { createPortalSession, stripeConfig } from '../../server/stripe.js'
@@ -32,7 +32,7 @@ export default async function handler(req: IncomingMessage, res: ServerResponse)
       sendJson(res, 503, { ok: false, message: 'Subscriptions are not set up yet.' })
       return
     }
-    await setPlanForTestingOrMock(store, user, 'free')
+    await setMockPlan(store, user, 'free')
     sendJson(res, 200, { ok: true, mock: true })
     return
   }
@@ -45,7 +45,8 @@ export default async function handler(req: IncomingMessage, res: ServerResponse)
   try {
     const url = await createPortalSession(user.stripeCustomerId, originOf(req), config)
     sendJson(res, 200, { ok: true, url })
-  } catch {
+  } catch (err) {
+    console.error('Stripe portal failed:', err instanceof Error ? err.message : err)
     sendJson(res, 502, { ok: false, message: 'Could not open the subscription page. Try again in a moment.' })
   }
 }
