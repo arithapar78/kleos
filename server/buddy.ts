@@ -136,7 +136,7 @@ const OK: BuddyOutcome = { ok: true }
 const no = (status: number, message: string): BuddyOutcome => ({ ok: false, status, message })
 // Someone else's chat gets the same answer as one that does not exist.
 const NOT_FOUND = no(404, "That isn't here any more.")
-const NEEDS_PLAN = no(402, 'Your plan shows who you match with. Connecting needs the Pro or College Buddy plan.')
+const NEEDS_PLAN = no(402, 'Your plan shows who you match with. Connecting needs the Buddy or Pro plan.')
 
 interface Body {
   id?: unknown
@@ -164,9 +164,9 @@ export async function runBuddyAction(store: Store, user: User, action: string, r
     const wanted = wantedCode()
     if (!wanted) return NOT_FOUND
     if (typeof body.code !== 'string' || !timingSafeEqual(sha256(body.code.trim()), wanted)) return no(403, "That code isn't right.")
-    if (body.plan !== 'free' && body.plan !== 'buddy') return no(400, 'Pick Pro or Free.')
+    if (body.plan !== 'free' && body.plan !== 'college') return no(400, 'Pick Pro or Free.')
     if (isPaidStatus(user.subscriptionStatus)) return no(409, 'This account pays for its plan. Change it in Settings, Manage subscription.')
-    if (body.plan === 'buddy' && body.parentOk !== true) return no(400, 'Confirm that a parent said yes, or that you are 18 or older.')
+    if (body.plan === 'college' && body.parentOk !== true) return no(400, 'Confirm that a parent said yes, or that you are 18 or older.')
     await store.putUser({ ...user, buddyPlan: body.plan })
     user.buddyPlan = body.plan // The answer is built from this same user.
     return OK

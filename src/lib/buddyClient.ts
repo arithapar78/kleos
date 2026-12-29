@@ -2,7 +2,7 @@
 // the caller's fresh state, so the screens never have to guess.
 
 import { useEffect, useState, useSyncExternalStore } from 'react'
-import { AccountError, authHeaders, fetchConfig, getToken, useAccount, type BillingConfig } from './account'
+import { AccountError, authHeaders, fetchConfig, getToken, refreshAccount, useAccount, type BillingConfig } from './account'
 import { loadColleges } from './colleges'
 import type { AchievementWithPhotos } from './types'
 import { BUDDY_LIMITS, type BuddyApplication, type BuddyConnect, type BuddyItem, type BuddyMatch, type BuddyPlan, type BuddySearch, type BuddyState } from './buddyTypes'
@@ -59,7 +59,7 @@ export const enrollAsBuddy = (form: Partial<BuddyApplication> & { agrees: boolea
 export const pauseBuddy = (paused: boolean) => change('pause', { paused })
 export const stopBeingBuddy = () => change('leave')
 export const answerApplication = (userId: string, approve: boolean) => change('admin-profile', { userId, approve })
-export const applyAccessCode = (code: string, plan: 'free' | 'buddy', parentOk: boolean) => change('code', { code, plan, parentOk })
+export const applyAccessCode = (code: string, plan: 'free' | 'college', parentOk: boolean) => change('code', { code, plan, parentOk }).then(refreshAccount)
 export const setBuddyPlan = (email: string, plan: BuddyPlan, parentOk: boolean) => change('admin-plan', { email, plan, parentOk })
 export const answerMessage = (id: string, messageId: string, approve: boolean, note = '') => change('admin-message', { id, messageId, approve, note })
 

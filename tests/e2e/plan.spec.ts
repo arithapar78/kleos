@@ -57,13 +57,14 @@ test('buy a plan on a match, message them, then cancel in Settings', async ({ pa
   await page.getByTestId('buy-start').click()
 
   await expect(page.getByTestId('buy-switch')).toBeVisible()
+  await page.getByRole('button', { name: 'Close' }).click()
   await page.getByRole('button', { name: '← Buddies' }).click()
   await expect(page.getByTestId('buddy-blocker')).toHaveCount(0)
   await findMatch(page, 'Falconry')
   await expect(page.getByTestId('match-start')).toBeVisible()
 
   await page.getByRole('button', { name: 'Settings' }).click()
-  await expect(page.getByTestId('plan-name')).toContainText('You are on Pro, $20/month')
+  await expect(page.getByTestId('plan-name')).toContainText('You are on Buddy, $20/month')
   if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/settings.png` })
   await page.getByTestId('manage-subscription').click()
   await expect(page.getByTestId('plan-section')).toHaveCount(0)
@@ -105,13 +106,54 @@ test('T23.7 before Stripe is connected: the lock, the cart, and no way to pay', 
   await expect(page.getByTestId('buddy-blocker')).toContainText('$20/month')
   if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/lock.png` })
   await page.getByTestId('upgrade-pro').click()
+  await expect(page.getByTestId('panel-free')).toContainText('$0')
+  await expect(page.getByTestId('panel-buddy')).toContainText('300 AI credits')
+  await expect(page.getByTestId('panel-college')).toContainText('$50')
+  await page.getByTestId('choose-buddy').click()
   await expect(page.getByTestId('cart-total')).toHaveText('$20.00')
+  await page.getByTestId('back-to-plans').click()
+  await page.getByTestId('choose-college').click()
+  await expect(page.getByTestId('cart-total')).toHaveText('$50.00')
   await expect(page.getByTestId('coming-soon')).toHaveText('Payment coming soon')
   await expect(page.getByTestId('coming-soon')).toBeDisabled()
   await expect(page.getByTestId('buy-start')).toHaveCount(0)
   if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/cart.png` })
-  await page.getByTestId('pick-college').check()
-  await expect(page.getByTestId('cart-total')).toHaveText('$50.00')
+})
+
+test('T23.10 the panels leave new people alone, then open after the third win on a second day', async ({ page }) => {
+  const save = async (title: string) => {
+    await page.getByRole('button', { name: 'Add without a photo' }).click()
+    await page.getByLabel('Title').fill(title)
+    await page.getByRole('dialog').getByRole('button', { name: 'Awards', exact: true }).click()
+    await page.getByRole('button', { name: 'Save' }).click()
+    await expect(page.getByTestId('achievement-card').filter({ hasText: title })).toBeVisible()
+  }
+  await openFreshApp(page)
+  for (const title of ['One', 'Two', 'Three', 'Four']) await save(title)
+  await expect(page.getByTestId('plans-panel')).toHaveCount(0) // still day one
+
+  // Pretend the first visit was another day.
+  await page.evaluate(() => {
+    const key = 'trophy-case.plans-prompt'
+    localStorage.setItem(key, JSON.stringify({ ...JSON.parse(localStorage.getItem(key)!), lastDay: 'yesterday' }))
+  })
+  await page.reload()
+  await expect(page.getByTestId('achievement-card')).toHaveCount(4)
+  await expect(page.getByTestId('plans-panel')).toHaveCount(0) // not on opening the app
+  await save('Five')
+  await expect(page.getByTestId('plans-panel')).toBeVisible()
+  await page.waitForTimeout(400)
+  if (process.env.SHOTS) {
+    await page.getByTestId('panel-buddy').scrollIntoViewIfNeeded()
+    await page.screenshot({ path: `${process.env.SHOTS}/panels.png` })
+    await page.setViewportSize({ width: 1100, height: 760 })
+    await page.screenshot({ path: `${process.env.SHOTS}/panels-wide.png` })
+    await page.setViewportSize({ width: 390, height: 664 })
+  }
+  await page.getByTestId('choose-free').click()
+  await expect(page.getByTestId('plans-panel')).toHaveCount(0)
+  await save('Six')
+  await expect(page.getByTestId('plans-panel')).toHaveCount(0) // once is enough
 })
 
 test('T23.7 the code panel switches between Pro and Free', async ({ page }) => {

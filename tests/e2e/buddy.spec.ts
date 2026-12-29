@@ -88,7 +88,7 @@ test('T22.7 enroll, approve, match, plan, connect, DM both ways, delete', async 
   await page.getByTestId('plan-email').fill('student@example.com')
   await page.getByTestId('plan-parent').check()
   await page.getByTestId('plan-give').click()
-  await expect(page.getByTestId('admin-plan')).toContainText('is on Pro now')
+  await expect(page.getByTestId('admin-plan')).toContainText('is on Buddy now')
 
   // $20: Scout connects them.
   await signInAs(page, 'student@example.com')
@@ -98,6 +98,8 @@ test('T22.7 enroll, approve, match, plan, connect, DM both ways, delete', async 
   await page.getByTestId('buddy-search').click()
   await shot(page, 'match')
   await page.getByTestId('match-start').click()
+  await page.getByTestId('ask-review').click()
+  await expect(page.getByTestId('buddy-message')).toHaveValue(/what is missing/)
   await page.getByTestId('buddy-message').fill('Email me at sam@mail.com')
   await page.getByTestId('buddy-pick').check()
   await page.getByLabel('Shared title').fill('Robotics regional')

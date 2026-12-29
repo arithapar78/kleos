@@ -23,8 +23,8 @@ export type BuddyPlan = (typeof BUDDY_PLANS)[number]
 // the price shown and the price charged are changed together.
 export const BUDDY_PLAN_INFO: Record<BuddyPlan, { name: string; price: string; cents: number; text: string }> = {
   free: { name: 'Free', price: '$0', cents: 0, text: 'Scout shows you who you match with.' },
-  buddy: { name: 'Pro', price: '$20/month', cents: 2000, text: 'Scout finds your high school STEAM Buddy and opens a DM with them.' },
-  college: { name: 'College Buddy', price: '$50/month', cents: 5000, text: 'Everything in Pro, plus a DM with a student at a college on your list.' },
+  buddy: { name: 'Buddy', price: '$20/month', cents: 2000, text: 'Scout finds your high school STEAM Buddy and opens a DM with them.' },
+  college: { name: 'Pro', price: '$50/month', cents: 5000, text: 'Everything in Buddy, plus a DM with a student at a college on your list.' },
 }
 
 export type PaidPlan = Exclude<BuddyPlan, 'free'>

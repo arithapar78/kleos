@@ -6,9 +6,10 @@
 // slow leak of thousands of ordinary users each using a little more than
 // they need. Each plan gets a monthly allowance that resets on the 1st.
 
-export type CreditPlan = 'free' | 'pro'
+import type { BuddyPlan } from './buddyTypes.js'
 
-export const CREDITS_PER_MONTH: Record<CreditPlan, number> = { free: 50, pro: 500 }
+// Keyed by the STEAM Buddies plan: 'college' is the one called Pro on screen.
+export const CREDITS_PER_MONTH: Record<BuddyPlan, number> = { free: 50, buddy: 300, college: 1000 }
 
 // What each AI action costs. A summary reads every achievement and writes
 // a longer answer, so it costs more than a single photo or chat message.

@@ -18,7 +18,7 @@ export default function AccessPanel({ plan }: { plan: BuddyPlan }) {
     setParentOk(false)
     setError(undefined)
   }
-  const use = (next: 'free' | 'buddy') => void run(() => applyAccessCode(code, next, parentOk)).then((ok) => ok && close())
+  const use = (next: 'free' | 'college') => void run(() => applyAccessCode(code, next, parentOk)).then((ok) => ok && close())
 
   return (
     <>
@@ -41,7 +41,7 @@ export default function AccessPanel({ plan }: { plan: BuddyPlan }) {
             </label>
             <CheckRow checked={parentOk} onChange={setParentOk} testId="access-parent">For Pro: I'm 18 or older, or my parent said yes to STEAM Buddies.</CheckRow>
             <BuddyError>{error}</BuddyError>
-            <button type="button" disabled={busy || !code.trim()} onClick={() => use('buddy')} data-testid="access-pro" className={mainButton}>Use Pro</button>
+            <button type="button" disabled={busy || !code.trim()} onClick={() => use('college')} data-testid="access-pro" className={mainButton}>Use Pro</button>
             <button type="button" disabled={busy || !code.trim()} onClick={() => use('free')} data-testid="access-free" className={quietButton}>Use Free</button>
           </div>
         </div>

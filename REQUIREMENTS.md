@@ -1342,7 +1342,7 @@ No payment for the Helper (still free in beta), no yearly price, no free trial, 
 
 ### Feature 55: Buying a plan
 
-- [ ] 55.1 Pro is $20 a month, College Buddy $50 a month. Buying happens on the checkout screen (Feature 57), which says to look for a match first.
+- [ ] 55.1 Buddy (a high school student) is $20 a month, Pro (a college student too) $50 a month. Buying happens on the checkout screen (Feature 57), which says to look for a match first.
 - [ ] 55.2 Before the button: the price, that it renews every month until cancelled, how to cancel, and a box where an adult confirms.
 - [ ] 55.3 Payment happens on Stripe's own page. Coming back, Settings shows the plan, or says it is still confirming.
 - [ ] 55.4 Only a signed message from Stripe gives a paid plan. An admin can still give one by hand.
@@ -1362,14 +1362,27 @@ No payment for the Helper (still free in beta), no yearly price, no free trial, 
 ### Feature 57: Upgrade to Pro, and a cart (asked for 2026-12-29)
 
 - [ ] 57.1 On the Free plan, the Buddies tab shows a lock and "Upgrade to Pro". Seeing who you would match with stays free, and so does enrolling as a buddy.
-- [ ] 57.2 It opens a checkout with the two plans, a cart and a monthly total. It never asks for a card.
+- [ ] 57.2 It opens the plan panels (Feature 59), then a cart with a monthly total. It never asks for a card.
 - [ ] 57.3 Until Stripe is connected the button says "Payment coming soon" and does nothing.
 
 ### Feature 58: The code panel (asked for 2026-12-29)
 
-- [ ] 58.1 A small key button, bottom right of the Buddies tab, asks for a code. With it, the signed-in account can switch itself between Pro and Free.
+- [ ] 58.1 A small key button, bottom right of the Buddies tab, asks for a code. With it, the signed-in account can switch itself between Pro (the $50 plan) and Free.
 - [ ] 58.2 The server checks the code. It never shows anyone else's messages or emails, and Pro still needs a parent's yes.
 - [ ] 58.3 The built-in code stops working once Stripe is connected, unless `BUDDY_ACCESS_CODE` is set.
 
 - [x] T23.6 Unit: the code panel. T23.7 E2E: the lock, the cart, "Payment coming soon", and the code panel.
 - [ ] T23.8 By hand on the live site: one real payment, the plan arrives, cancel, refund it in Stripe.
+
+### Feature 59: Plan panels (asked for 2026-12-29)
+
+- [ ] 59.1 Free, Buddy and Pro side by side, in Kleos's own look. On a phone you swipe between them. Every line is something the app does today.
+- [ ] 59.2 AI credits a month: Free 50, Buddy 300, Pro 1,000.
+- [ ] 59.3 Never shown to someone new. It opens by itself only after a save, once there are 3 saved achievements and the app has been opened on 2 different days. At most twice ever, 30 days apart. Never for a child under 13 or someone on a plan.
+
+### Feature 60: Good first questions
+
+- [ ] 60.1 Starting a chat offers a few questions to tap, like "Review my wins", and different ones for a college student. They fill in the message, which can be changed.
+
+- [x] T23.9 Unit: when the panels may open, credits per plan. T23.10 E2E: not for a new user, then after the third save on a second day; the panels, the cart, the questions.
+

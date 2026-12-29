@@ -11,6 +11,7 @@ import MeView from './components/MeView'
 import BuddiesView from './components/BuddiesView'
 import HelperView from './components/HelperView'
 import ScoutTab from './components/ScoutTab'
+import PlansPanel from './components/PlansPanel'
 import SettingsSheet from './components/SettingsSheet'
 import TimelineFilters from './components/TimelineFilters'
 import { confirmUpgrade, refreshAccount, useAccount, takeBillingResultFromUrl, takeTokenFromUrl } from './lib/account'
@@ -18,6 +19,8 @@ import { deleteAchievement, listAchievementsWithPhotos } from './lib/achievement
 import { categoriesInUse, getCategories } from './lib/categories'
 import { getGoal } from './lib/goal'
 import { NUDGE_MS, nudgeVisible, shouldNudgeAfterSave, type NudgeView } from './lib/nudge'
+import { openedOn, readPlansPrompt, shouldShowPlans, writePlansPrompt } from './lib/plans'
+import type { PaidPlan } from './lib/buddyTypes'
 import { askForPersistentStorage } from './lib/storage'
 import { currentChild, isUnder13, listChildren } from './lib/family'
 import { getHeadshot } from './lib/headshot'
@@ -46,6 +49,9 @@ export default function App() {
   const [categories, setCategories] = useState<string[]>([])
   const [usedCategories, setUsedCategories] = useState<string[]>([])
   const [hello, setHello] = useState<{ kind: HelloKind; name: string; askName: boolean }>()
+  // Feature 59: the plan panels, opened by an upgrade button or, for someone
+  // who has used the app for a while, once after a save.
+  const [plans, setPlans] = useState<{ pick?: PaidPlan }>()
   // Phase 15: whose case is open, shown only once there is more than one.
   const [caseLabel, setCaseLabel] = useState<string>()
 
@@ -92,6 +98,22 @@ export default function App() {
       hasHeadshot: false,
       achievementCount: total,
     })
+
+  // Note that the app was opened today, to tell someone new from a regular.
+  useEffect(() => {
+    writePlansPrompt(openedOn(readPlansPrompt(), new Date().toDateString()))
+  }, [])
+
+  function offerPlansAfterSave(savedCount: number): boolean {
+    const state = readPlansPrompt()
+    const now = Date.now()
+    const plan = account.user?.buddyPlan ?? 'free'
+    if (!shouldShowPlans(state, { savedCount, plan, childUnder13: childProfile ? isUnder13(childProfile) : false, now })) return false
+    // If this cannot be remembered, do not start: it would come back every time.
+    if (!writePlansPrompt({ ...state, shown: state.shown + 1, shownAt: now })) return false
+    setPlans({})
+    return true
+  }
 
   // The nudge goes away by itself after a few seconds.
   useEffect(() => {
@@ -204,6 +226,7 @@ export default function App() {
 
   const closeSheet = useCallback(() => setSheet(undefined), [])
   const closeSettings = useCallback(() => setSettingsOpen(false), [])
+  const closePlans = useCallback(() => setPlans(undefined), [])
   const closeViewer = useCallback(() => setViewer(undefined), [])
   const cancelDelete = useCallback(() => setToDelete(undefined), [])
 
@@ -288,7 +311,7 @@ export default function App() {
           />
         )}
         {view === 'helper' && <HelperView onOpenSettings={() => setSettingsOpen(true)} />}
-        {view === 'buddies' && <BuddiesView onOpenSettings={() => setSettingsOpen(true)} />}
+        {view === 'buddies' && <BuddiesView onOpenSettings={() => setSettingsOpen(true)} onUpgrade={(pick) => setPlans({ pick })} />}
         {view === 'me' && (
           <MeView
             rows={allRows}
@@ -353,7 +376,8 @@ export default function App() {
             setSettingsOpen(true)
           }}
           onSaved={() => {
-            if (shouldNudgeAfterSave(sheet.kind === 'add' ? 'add' : 'edit')) setNudgeAt(Date.now())
+            const isNew = shouldNudgeAfterSave(sheet.kind === 'add' ? 'add' : 'edit')
+            if (isNew && !offerPlansAfterSave(total + 1)) setNudgeAt(Date.now())
             setSheet(undefined)
             // Ask the phone to keep our storage. Only matters once there is
             // something worth keeping, so it happens on the first save.
@@ -383,6 +407,8 @@ export default function App() {
           onOpenHello={() => void openHelloFromSettings()}
         />
       )}
+
+      {plans && <PlansPanel firstPick={plans.pick} onClose={closePlans} />}
 
       {hello && <HelloCard kind={hello.kind} name={hello.name} askName={hello.askName} onDone={closeHello} />}
 

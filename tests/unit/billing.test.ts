@@ -156,7 +156,7 @@ describe('T23.1 paying gives the plan that was paid for', () => {
     expect(await user.now()).toMatchObject({ buddyPlan: 'buddy', stripeCustomerId: 'cus_1', stripeSubscriptionId: 'sub_1', subscriptionStatus: 'active' })
   })
 
-  it('College Buddy', async () => {
+  it('Pro', async () => {
     const user = await newUser()
     await deliver(paid('e1', user.id, { metadata: { plan: 'college' } }))
     expect(await user.plan()).toBe('college')
@@ -240,7 +240,7 @@ describe('T23.3 starting to pay', () => {
       'line_items[0][price_data][unit_amount]': '5000',
       'line_items[0][price_data][currency]': 'usd',
       'line_items[0][price_data][recurring][interval]': 'month',
-      'line_items[0][price_data][product_data][name]': 'Kleos College Buddy',
+      'line_items[0][price_data][product_data][name]': 'Kleos Pro',
       client_reference_id: user.id,
       'metadata[plan]': 'college',
       'subscription_data[metadata][plan]': 'college',
@@ -316,7 +316,7 @@ describe('T23.3 starting to pay', () => {
 
 describe('T23.6 the code panel', () => {
   const enter = async (user: Awaited<ReturnType<typeof newUser>>, body: unknown) => runBuddyAction(store, await user.now(), 'code', body)
-  const pro = { code: 'kleos1234', plan: 'buddy', parentOk: true }
+  const pro = { code: 'kleos1234', plan: 'college', parentOk: true }
 
   beforeEach(() => {
     delete process.env.STRIPE_SECRET_KEY
@@ -328,7 +328,7 @@ describe('T23.6 the code panel', () => {
   it('switches your own account to Pro and back, and makes nobody an admin', async () => {
     const user = await newUser()
     expect((await enter(user, pro)).ok).toBe(true)
-    expect(await user.plan()).toBe('buddy')
+    expect(await user.plan()).toBe('college')
     const state = await buddyState(store, await user.now())
     expect(state).toMatchObject({ isAdmin: false, codePanel: true })
     expect(state.admin).toBeUndefined()
@@ -338,7 +338,7 @@ describe('T23.6 the code panel', () => {
 
   it('refuses a wrong or missing code, no parent, and any other plan', async () => {
     const user = await newUser()
-    for (const body of [{ ...pro, code: 'KLEOS' }, { ...pro, code: undefined }, { ...pro, parentOk: false }, { ...pro, plan: 'college' }]) {
+    for (const body of [{ ...pro, code: 'KLEOS' }, { ...pro, code: undefined }, { ...pro, parentOk: false }, { ...pro, plan: 'buddy' }]) {
       expect((await enter(user, body)).ok).toBe(false)
     }
     expect(await user.plan()).toBe('free')

@@ -48,8 +48,8 @@ describe('T14.1 the numbers', () => {
     expect(formatResetDay(dec1)).toBe('Dec 1')
   })
 
-  it('free gets 50, pro 500, a summary costs 3 and everything else 1', () => {
-    expect(CREDITS_PER_MONTH).toEqual({ free: 50, pro: 500 })
+  it('free gets 50, Buddy 300, Pro 1,000, a summary costs 3 and everything else 1', () => {
+    expect(CREDITS_PER_MONTH).toEqual({ free: 50, buddy: 300, college: 1000 })
     expect(CREDIT_COST).toEqual({ photo: 1, scout: 1, rank: 1, recommend: 1, summary: 3 })
   })
 
@@ -116,10 +116,10 @@ describe('T14.2 counting on the server', () => {
     expect((await store.readUsage(user.id)).length).toBe(1)
   })
 
-  it('a pro account gets 500', async () => {
+  it('a paid plan gets more', async () => {
     const { user } = await signIn(store, 'a@example.com')
-    await store.putUser({ ...user, plan: 'pro' })
-    expect(await getCreditsFor(store, { ...user, plan: 'pro' }, nov15)).toMatchObject({ limit: 500 })
+    expect(await getCreditsFor(store, { ...user, buddyPlan: 'buddy' }, nov15)).toMatchObject({ limit: 300 })
+    expect(await getCreditsFor(store, { ...user, buddyPlan: 'college' }, nov15)).toMatchObject({ limit: 1000 })
   })
 
   it('deleting the account removes its credit count', async () => {

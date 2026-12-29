@@ -1,7 +1,6 @@
 import { useState } from 'react'
 import BuddyAbout from './BuddyAbout'
 import AccessPanel from './AccessPanel'
-import BuddyCheckout from './BuddyCheckout'
 import BuddyAdmin, { adminToDo } from './BuddyAdmin'
 import BuddyChat, { chatTitle } from './BuddyChat'
 import BuddyEnroll from './BuddyEnroll'
@@ -13,10 +12,10 @@ import { pauseBuddy, stopBeingBuddy, useBuddy } from '../lib/buddyClient'
 import { BUDDY_PLAN_INFO, type BuddyMatch, type BuddySearch, type BuddyState, type BuddyThreadView, type PaidPlan } from '../lib/buddyTypes'
 import { currentChild, isUnder13 } from '../lib/family'
 
-type Screen = { at: 'checkout'; plan: PaidPlan } | { at: 'home' | 'about' | 'find' | 'enroll' | 'admin' } | { at: 'start'; match: BuddyMatch; search: BuddySearch } | { at: 'chat'; id: string }
+type Screen = { at: 'home' | 'about' | 'find' | 'enroll' | 'admin' } | { at: 'start'; match: BuddyMatch; search: BuddySearch } | { at: 'chat'; id: string }
 
 // The Buddies tab (Phase 22).
-export default function BuddiesView({ onOpenSettings }: { onOpenSettings: () => void }) {
+export default function BuddiesView({ onOpenSettings, onUpgrade }: { onOpenSettings: () => void; onUpgrade: (plan?: PaidPlan) => void }) {
   const [screen, setScreen] = useState<Screen>({ at: 'home' })
   const child = currentChild()
   const tooYoung = child !== undefined && isUnder13(child)
@@ -32,10 +31,9 @@ export default function BuddiesView({ onOpenSettings }: { onOpenSettings: () => 
     <div className="flex flex-col gap-4" data-testid="buddies-view">
       {at !== 'home' && <button type="button" onClick={home} className={`${quietButton} self-start`}>← Buddies</button>}
       {at === 'about' && <BuddyAbout billing={billing} />}
-      {state && at === 'find' && <BuddyFind plan={state.plan} onUpgrade={(plan) => setScreen({ at: 'checkout', plan })} taken={state.threads.filter((t) => t.me === 'student' && !t.closed).map((t) => t.kind)} onStart={(match, search) => setScreen({ at: 'start', match, search })} />}
+      {state && at === 'find' && <BuddyFind plan={state.plan} onUpgrade={onUpgrade} taken={state.threads.filter((t) => t.me === 'student' && !t.closed).map((t) => t.kind)} onStart={(match, search) => setScreen({ at: 'start', match, search })} />}
       {state && screen.at === 'start' && <BuddyStart match={screen.match} search={screen.search} onSent={home} />}
       {thread && <BuddyChat thread={thread} onGone={home} />}
-      {state && screen.at === 'checkout' && <BuddyCheckout firstPick={screen.plan} billing={billing} />}
       {state && at === 'enroll' && <BuddyEnroll profile={state.profile} onDone={home} />}
       {state?.admin && at === 'admin' && <BuddyAdmin admin={state.admin} />}
 
@@ -50,9 +48,9 @@ export default function BuddiesView({ onOpenSettings }: { onOpenSettings: () => 
               <p className="text-sm font-semibold" data-testid="buddies-soon">Opening soon. We're signing up the first buddies.</p>
             ) : state?.plan === 'free' ? (
               <div className="flex flex-col gap-3 rounded-2xl bg-panel-ink/10 p-4" data-testid="buddy-blocker">
-                <p className="font-bold"><span aria-hidden="true">🔒 </span>Talking to a STEAM Buddy is part of Pro</p>
-                <p className="text-sm text-panel-ink/85">{BUDDY_PLAN_INFO.buddy.price}. Scout finds your high school buddy and opens a chat with them.</p>
-                <button type="button" onClick={() => setScreen({ at: 'checkout', plan: 'buddy' })} data-testid="upgrade-pro" className={mainButton}>Upgrade to Pro</button>
+                <p className="font-bold"><span aria-hidden="true">🔒 </span>Unlock a real STEAM Buddy</p>
+                <p className="text-sm text-panel-ink/85">Chat with a high school student for {BUDDY_PLAN_INFO.buddy.price}, or go Pro for a student at a college on your list, {BUDDY_PLAN_INFO.college.price}.</p>
+                <button type="button" onClick={() => onUpgrade()} data-testid="upgrade-pro" className={mainButton}>Upgrade to Pro</button>
                 <button type="button" onClick={() => setScreen({ at: 'find' })} data-testid="look-for-buddy" className="min-h-11 text-sm font-semibold underline underline-offset-2">See who I'd match with, free</button>
               </div>
             ) : state ? (

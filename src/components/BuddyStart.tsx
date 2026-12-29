@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { BuddyError, SharedItems, boxClass, cardClass, mainButton, quietButton, useBuddyAction } from './BuddyParts'
 import { listAchievementsWithPhotos } from '../lib/achievements'
+import { BUDDY_ASKS } from '../lib/buddyAsks'
 import { connectBuddy, toBuddyItem } from '../lib/buddyClient'
 import { BUDDY_LIMITS, MAX_BUDDY_ITEMS, type BuddyConnect, type BuddyItem, type BuddyMatch, type BuddySearch } from '../lib/buddyTypes'
 import { validateBuddyConnect } from '../lib/validation'
@@ -61,6 +62,14 @@ export default function BuddyStart({ match, search, onSent }: { match: BuddyMatc
   return (
     <section className="flex flex-col gap-5" data-testid="buddy-form">
       <h2 className="text-2xl">Say hi to {match.firstName}</h2>
+      <div className="flex flex-col gap-2" data-testid="buddy-asks">
+        <p className="text-sm font-medium">Not sure what to say? Tap one, then make it yours.</p>
+        <div className="flex flex-wrap gap-2">
+          {BUDDY_ASKS[match.kind].map((ask) => (
+            <button key={ask.id} type="button" onClick={() => setMessage(ask.message)} data-testid={`ask-${ask.id}`} className="min-h-11 rounded-pill bg-surface px-4 text-sm font-medium ring-1 ring-line active:bg-ink/5">{ask.label}</button>
+          ))}
+        </div>
+      </div>
       <label className="flex flex-col gap-1 text-sm font-medium">
         Your first message
         <textarea rows={4} maxLength={BUDDY_LIMITS.message} value={message} onChange={(e) => setMessage(e.target.value)} data-testid="buddy-message" className={boxClass} placeholder="What are you working on? What do you want to ask?" />

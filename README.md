@@ -184,7 +184,7 @@ STEAM Buddies, below.
 
 ### Taking payments (Phase 23)
 
-Pro is $20 a month and College Buddy is $50 a month, paid on Stripe's own
+Buddy is $20 a month and Pro is $50 a month, paid on Stripe's own
 page, so no card details ever reach this app. When a payment goes through,
 Stripe posts a signed message to `/api/stripe/webhook`, and that message is
 what gives the account its plan. Names and prices live in
