@@ -144,3 +144,27 @@ test('T19.5 early items are left out until the tick, and only when a graduation 
   await page.getByTestId('resume-include-early').check()
   await expect(page.getByTestId('resume-early-count')).toContainText('included')
 })
+
+test('T24.6 both GPAs are asked for, checked, kept after a reload, and put on the résumé', async ({ page }) => {
+  await openFreshApp(page)
+  await addQuick(page, 'Science fair', 'School')
+  await page.getByRole('tab', { name: 'Me', exact: true }).click()
+  await page.getByTestId('check-gpa').click()
+  await page.getByTestId('resume-fullName').fill('Ari Thapar')
+  await page.getByTestId('resume-gpaWeighted').fill('3.5')
+  await page.getByTestId('resume-gpaUnweighted').fill('3.8')
+  await page.getByTestId('resume-save').click()
+  await expect(page.getByTestId('resume-details').getByRole('alert')).toContainText("can't be lower")
+
+  await page.getByTestId('resume-gpaWeighted').fill('4.3')
+  await page.getByTestId('resume-save').click()
+  await expect(page.getByTestId('resume-saved')).toBeVisible()
+  await expect(page.getByTestId('check-gpa')).toHaveAttribute('data-done', 'true')
+
+  await page.reload()
+  await page.getByRole('tab', { name: 'Me', exact: true }).click()
+  await page.getByTestId('resume-details').locator('summary').click()
+  await expect(page.getByTestId('resume-gpaWeighted')).toHaveValue('4.3')
+  const pdf = (await exportResume(page)).toString('latin1')
+  expect(pdf).toContain(Buffer.from('4.3 weighted | 3.8 unweighted').toString('hex'))
+})

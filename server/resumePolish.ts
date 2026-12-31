@@ -1,6 +1,6 @@
 // Polish with AI, server side: rewrites each achievement as a short résumé
-// line, fixes spelling and grammar, merges duplicates, picks sections and
-// writes the résumé's own summary. Text only. MOCK with no key. Stores nothing.
+// line, fixes spelling and grammar, merges duplicates, and picks
+// sections. It writes no summary: a résumé here has none. Text only. MOCK with no key. Stores nothing.
 //
 // The model is never trusted: every line it returns is checked against the
 // achievement's own words (src/lib/polishCheck.ts). A line that adds a
@@ -18,14 +18,11 @@ import {
 import {
   MAX_MERGE_GROUP,
   MAX_NOTE_LENGTH,
-  MAX_SUMMARY_LENGTH,
   MAX_TITLE_LENGTH,
   checkPolishedNote,
-  checkPolishedSummary,
   checkPolishedTitle,
   nameWords,
   similarTitles,
-  trimToWholeSentences,
 } from '../src/lib/polishCheck.js'
 import { allowedSections } from '../src/lib/resumeSections.js'
 import { MAX_GOAL_LENGTH } from '../src/lib/types.js'
@@ -81,7 +78,7 @@ function describe(a: AchievementSummary): string {
   return `"${a.title}" (${a.category}, ${a.date})${extras ? ` ${extras}` : ''}`
 }
 
-export function polishPrompt(req: ResumePolishRequest, withSummary = true): string {
+export function polishPrompt(req: ResumePolishRequest): string {
   const numbered = req.achievements.map((a, i) => `${i + 1}. ${describe(a)}`).join('\n')
   const sections = allowedSections(req.categories).join(', ')
   return `You are helping a student (13 to 18) turn their record of achievements into clean résumé text.${req.goal.trim() ? `\nTheir goal: "${req.goal.trim()}"` : ''}
@@ -90,14 +87,13 @@ Their achievements, numbered:
 ${numbered}
 
 Reply with JSON only, no other text, in exactly this shape:
-{"summary": string, "entries": [{"from": [number, ...], "title": string, "line": string, "section": string}, ...]}
+{"entries": [{"from": [number, ...], "title": string, "line": string, "section": string}, ...]}
 
 Rules:
 - Every achievement number appears in exactly one entry's "from". If two or more numbers are the SAME thing written twice (the same program, event or award, maybe with a typo), put them together in one entry, at most ${MAX_MERGE_GROUP}. Different events are never merged.
 - "title": the name of the achievement, spelling fixed, at most ${MAX_TITLE_LENGTH} characters.
 - "line": one short résumé line about what was done or achieved. Start with an action verb ("Led", "Won", "Built", "Organized"). Never use "I", "my", "me" or "you". Spelling and grammar fixed. Aim for under ${MAX_NOTE_LENGTH - 30} characters and never more than ${MAX_NOTE_LENGTH}. Finish the sentence; never cut it off or use "...". Empty string if the achievement says nothing more than its title.
 - "section": exactly one of: ${sections}. Pick where it clearly belongs (a debate award goes under Honors & Awards). If unsure, use "".
-- "summary": ${withSummary ? `2 to 3 lines for the top of a résumé, in a professional tone, about what this record shows. No "I", no "you", no names, no weaknesses, no advice. Two sentences, under ${MAX_SUMMARY_LENGTH - 60} characters in all (never more than ${MAX_SUMMARY_LENGTH}). Empty string if the record is too thin.` : 'always an empty string (a summary is written separately).'}
 - ONLY use facts that are in the list above. Never add or change a number, year, date, place, school, award, team or name. Never write the student's name. You may only fix spelling, fix grammar and reword.`
 }
 
@@ -120,9 +116,8 @@ const clean = (value: unknown) => (typeof value === 'string' ? value.replace(/\s
 // Turns the model's answer into checked entries. Anything doubtful is left
 // out: the app uses the original wording for those achievements.
 export function parsePolish(text: string, req: ResumePolishRequest): ResumePolish | undefined {
-  const top = salvageObjects(text).find((o) => Array.isArray(o.entries) || typeof o.summary === 'string')
+  const top = salvageObjects(text).find((o) => Array.isArray(o.entries))
   if (!top) return undefined
-  const allSource = `${sourceTextOf(req.achievements)} ${req.goal}`
   const sections = new Set(allowedSections(req.categories))
   const student = nameWords(req.name)
 
@@ -152,10 +147,7 @@ export function parsePolish(text: string, req: ResumePolishRequest): ResumePolis
     entries.push({ sourceIds: sources.map((s) => s.id), title, note, section: sections.has(section) ? section : '' })
   }
 
-  const summary = trimToWholeSentences(clean(top.summary), MAX_SUMMARY_LENGTH)
-  const summaryOk = summary !== '' && checkPolishedSummary(summary, allSource, student).ok
-  if (entries.length === 0 && !summaryOk) return undefined
-  return { summary: summaryOk ? summary : '', entries }
+  return entries.length > 0 ? { entries } : undefined
 }
 
 const normal = (title: string) => title.toLowerCase().replace(/[^a-z0-9]+/g, '')
@@ -164,7 +156,6 @@ export function mockPolish(req: ResumePolishRequest): ResumePolish {
   const groups = new Map<string, AchievementSummary[]>()
   for (const a of req.achievements) groups.set(normal(a.title), [...(groups.get(normal(a.title)) ?? []), a])
   return {
-    summary: `MOCK: a sample résumé summary, because no API key is set on this server. ${req.achievements.length} achievement${req.achievements.length === 1 ? '' : 's'} recorded.`,
     entries: [...groups.values()].map((group) => ({
       sourceIds: group.map((a) => a.id),
       title: group[0].title,
@@ -181,13 +172,13 @@ function titleKey(title: string): string {
 // One batch. A cut-off answer is retried as two smaller batches; a batch
 // that fails for any other reason just contributes nothing, so its
 // achievements keep their original wording in the app.
-async function polishBatch(batch: ResumePolishRequest, call: CallPolish, withSummary: boolean): Promise<ResumePolish | undefined> {
+async function polishBatch(batch: ResumePolishRequest, call: CallPolish): Promise<ResumePolish | undefined> {
   try {
-    const { text, truncated } = await call(polishPrompt(batch, withSummary), 1500 + batch.achievements.length * 350, 'entries')
+    const { text, truncated } = await call(polishPrompt(batch), 1500 + batch.achievements.length * 350)
     if (truncated && batch.achievements.length > 1) {
       const half = Math.ceil(batch.achievements.length / 2)
       const halves = [batch.achievements.slice(0, half), batch.achievements.slice(half)]
-      const parts = await Promise.all(halves.map((achievements) => polishBatch({ ...batch, achievements }, call, withSummary)))
+      const parts = await Promise.all(halves.map((achievements) => polishBatch({ ...batch, achievements }, call)))
       return stitch(parts)
     }
     return parsePolish(text, batch)
@@ -199,27 +190,7 @@ async function polishBatch(batch: ResumePolishRequest, call: CallPolish, withSum
 function stitch(parts: (ResumePolish | undefined)[]): ResumePolish | undefined {
   const good = parts.filter((p): p is ResumePolish => p !== undefined)
   if (good.length === 0) return undefined
-  return { summary: good.find((p) => p.summary)?.summary ?? '', entries: good.flatMap((p) => p.entries) }
-}
-
-// With more than one batch no single call has seen the whole record, so the
-// summary gets its own small call, built from the lines that were accepted.
-async function writeSummaryFor(req: ResumePolishRequest, polished: ResumePolish, call: CallPolish): Promise<string> {
-  const lines = polished.entries.map((e, i) => `${i + 1}. ${e.title}${e.note ? `: ${e.note}` : ''}`).join('\n')
-  const prompt = `You are helping a student (13 to 18) write the short summary at the top of a résumé.${req.goal.trim() ? `\nTheir goal: "${req.goal.trim()}"` : ''}
-
-Their achievements:
-${lines}
-
-Write "summary": 2 to 3 lines in a professional tone about what this record shows. No "I", no "you", no names, no weaknesses, no advice. Two sentences, under ${MAX_SUMMARY_LENGTH - 60} characters in all (never more than ${MAX_SUMMARY_LENGTH}). Only use facts from the list. Never add or change a number, year, place, school, award or name.`
-  try {
-    const { text } = await call(prompt, 600, 'summary')
-    const summary = trimToWholeSentences(clean(salvageObjects(text).find((o) => typeof o.summary === 'string')?.summary), MAX_SUMMARY_LENGTH)
-    const source = `${sourceTextOf(req.achievements)} ${req.goal}`
-    return summary && checkPolishedSummary(summary, source, nameWords(req.name)).ok ? summary : ''
-  } catch {
-    return ''
-  }
+  return { entries: good.flatMap((p) => p.entries) }
 }
 
 async function polishOnce(req: ResumePolishRequest, call: CallPolish): Promise<ResumePolish | undefined> {
@@ -228,12 +199,8 @@ async function polishOnce(req: ResumePolishRequest, call: CallPolish): Promise<R
   const sorted = [...req.achievements].sort((a, b) => titleKey(a.title).localeCompare(titleKey(b.title)))
   const batches: AchievementSummary[][] = []
   for (let i = 0; i < sorted.length; i += BATCH_SIZE) batches.push(sorted.slice(i, i + BATCH_SIZE))
-  const single = batches.length === 1
-  const parts = await Promise.all(batches.map((achievements) => polishBatch({ ...req, achievements }, call, single)))
-  const stitched = stitch(parts)
-  if (!stitched) return undefined
-  if (single || stitched.entries.length === 0) return stitched
-  return { ...stitched, summary: await writeSummaryFor(req, stitched, call) }
+  const parts = await Promise.all(batches.map((achievements) => polishBatch({ ...req, achievements }, call)))
+  return stitch(parts)
 }
 
 export const POLISH_FAILED_MESSAGE = "Polish didn't work this time. Your résumé wasn't changed. Try again."

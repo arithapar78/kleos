@@ -3,9 +3,9 @@
 // sections and entries, and, when there are too many achievements for two
 // pages, which ones are kept.
 
-import { sanitizeForPdf } from './pdfText'
+import { sanitizeForPdf, splitSentences } from './pdfText'
 import { LAST_SECTION, SECTION_FOR_CATEGORY, SECTION_ORDER, sectionNameFor } from './resumeSections'
-import { layoutResume, MAX_PAGES, type ResumeEntry, type ResumeModel, type ResumeSection } from './resumeLayout'
+import { layoutResume, MAX_PAGES, type LabelledText, type ResumeEducation, type ResumeEntry, type ResumeModel, type ResumeSection } from './resumeLayout'
 import { polishedItems, type SavedPolish } from './resumePolish'
 import type { Achievement, Ranking } from './types'
 import type { ResumeDetails } from './validation'
@@ -47,12 +47,13 @@ const PHOTO_TALK = [
   /\bappears?\s+to\s+(be|show|have)\b/i,
 ]
 
+// Lines the user started themselves are kept apart: each becomes its own bullet.
 export function dropPhotoTalk(note: string): string {
-  const sentences = note.match(/[^.!?]+[.!?]+(?=\s|$)|[^.!?]+$/g) ?? []
-  return sentences
-    .map((x) => x.trim())
-    .filter((x) => x && !PHOTO_TALK.some((pattern) => pattern.test(x)))
-    .join(' ')
+  return note
+    .split('\n')
+    .map((line) => splitSentences(line).filter((x) => !PHOTO_TALK.some((pattern) => pattern.test(x))).join(' '))
+    .filter(Boolean)
+    .join('\n')
 }
 
 // One thing on the résumé. It stands for one achievement, or for several that
@@ -153,8 +154,6 @@ export interface ResumeInput {
   details?: ResumeDetails
   // Used when "Full name" was left blank (the name from the hello card).
   fallbackName: string
-  // The résumé's own summary (written by Polish with AI). Never the Me tab's coaching summary.
-  summary?: string
   // True only when there is a headshot and the user ticked "Include photo".
   showPhoto: boolean
   // The tick "Include before high school".
@@ -216,7 +215,10 @@ function entryFor(item: ResumeItem): ResumeEntry {
     title: sanitizeForPdf(item.title) || 'Achievement',
     date: monthYear(item.date),
     facts: [who, result].filter(Boolean),
-    note: sanitizeForPdf(item.note),
+    bullets: item.note
+      .split('\n')
+      .map((line) => sanitizeForPdf(line).replace(/^[-*\u2022\u2013\u2014]\s*/, ''))
+      .flatMap(splitSentences),
   }
 }
 
@@ -234,11 +236,33 @@ function sectionsFor(chosen: ResumeItem[], input: ResumeInput): ResumeSection[] 
 
 function contactLine(details: ResumeDetails | undefined): string {
   if (!details) return ''
-  const schoolPart = [details.school, details.gradYear ? `Class of ${details.gradYear}` : ''].filter(Boolean).join(', ')
-  return [details.email, details.phone, details.location, schoolPart]
+  return [details.location, details.phone, details.email]
     .map(sanitizeForPdf)
     .filter(Boolean)
-    .join(' \u2022 ')
+    .join(' | ')
+}
+
+// Label and text pairs that have something in them.
+function labelled(pairs: [string, string][]): LabelledText[] {
+  return pairs.map(([label, text]) => ({ label, text: sanitizeForPdf(text) })).filter((pair) => pair.text)
+}
+
+function educationFor(details: ResumeDetails | undefined): ResumeEducation | undefined {
+  if (!details) return undefined
+  const gpa = [
+    details.gpaWeighted && `${details.gpaWeighted} weighted`,
+    details.gpaUnweighted && `${details.gpaUnweighted} unweighted`,
+  ].filter(Boolean)
+  const education = {
+    school: sanitizeForPdf(details.school),
+    classOf: details.gradYear ? `Class of ${details.gradYear}` : '',
+    lines: labelled([
+      ['GPA:', gpa.join(' | ')],
+      ['Test scores:', details.testScores],
+      ['Relevant coursework:', details.coursework],
+    ]),
+  }
+  return education.school || education.classOf || education.lines.length ? education : undefined
 }
 
 // The résumé has contact details if there is a name, an email or a phone.
@@ -252,8 +276,12 @@ function modelFor(chosen: ResumeItem[], input: ResumeInput): ResumeModel {
     contact: contactLine(input.details),
     headline: sanitizeForPdf(input.details?.headline ?? ''),
     showPhoto: input.showPhoto,
-    summary: sanitizeForPdf(input.summary ?? ''),
+    education: educationFor(input.details),
     sections: sectionsFor(chosen, input),
+    skills: labelled([
+      ['Skills:', input.details?.skills ?? ''],
+      ['Languages:', input.details?.languages ?? ''],
+    ]),
   }
 }
 

@@ -71,8 +71,6 @@ export default function ResumeCard({ achievements, categories, goal, onOpenSetti
     goalFirst,
     details,
     fallbackName: displayName,
-    // The résumé's own summary comes from Polish with AI, never the Me tab's coaching summary.
-    summary: savedPolish?.summary || undefined,
     polish: savedPolish,
     includeBeforeHighSchool: includeEarly,
     showPhoto: includePhoto && hasHeadshot,
@@ -100,7 +98,7 @@ export default function ResumeCard({ achievements, categories, goal, onOpenSetti
   async function exportResume(polishOverride?: SavedPolish) {
     setAskContact(false)
     setNote(undefined)
-    const input = polishOverride ? { ...resumeInput, polish: polishOverride, summary: polishOverride.summary || undefined } : resumeInput
+    const input = polishOverride ? { ...resumeInput, polish: polishOverride } : resumeInput
     try {
       const blob = await makeResumePdf(input, input.showPhoto ? await getHeadshot() : undefined)
       const how = await shareOrDownload(blob, resumeFileName())
@@ -147,7 +145,7 @@ export default function ResumeCard({ achievements, categories, goal, onOpenSetti
   }
 
   function checklistTap(key: ChecklistKey) {
-    if (key === 'details') openDetails()
+    if (key === 'details' || key === 'gpa') openDetails()
     else if (key === 'achievements') onAddAchievement()
     else if (key === 'goal') onOpenSettings()
     else if (key === 'export') exportClicked()

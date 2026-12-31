@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { encodeWinAnsi, measure, sanitizeForPdf, wrapText } from '../../src/lib/pdfText'
+import { encodeWinAnsi, measure, sanitizeForPdf, splitSentences, wrapText } from '../../src/lib/pdfText'
 import {
   monthYear,
   planResume,
@@ -9,7 +9,7 @@ import {
   type ResumeInput,
 } from '../../src/lib/resume'
 import { makeResumePdf } from '../../src/lib/resumeExport'
-import { layoutResume, MARGIN_BOTTOM, MARGIN_TOP, MARGIN_X, PAGE_HEIGHT, PAGE_WIDTH } from '../../src/lib/resumeLayout'
+import { BODY_SIZE, HEADING_SIZE, layoutResume, MARGIN_BOTTOM, MARGIN_TOP, MARGIN_X, PAGE_HEIGHT, PAGE_WIDTH } from '../../src/lib/resumeLayout'
 import { buildResumePdf, readJpeg } from '../../src/lib/resumePdf'
 import { STARTER_CATEGORIES, type Achievement, type Ranking } from '../../src/lib/types'
 import { EMPTY_RESUME_DETAILS } from '../../src/lib/validation'
@@ -187,14 +187,14 @@ describe('T18.5 layout and file', () => {
 
   it('every line stays on the page, inside the margins', () => {
     const list = Array.from({ length: 60 }, (_, i) => achievement({ title: `Long title ${i} `.repeat(6), note: 'word '.repeat(80), category: STARTER_CATEGORIES[i % 8] }))
-    const { pages } = layoutResume(planResume(input(list, { details, summary: 'A summary. '.repeat(60), showPhoto: true })).model)
+    const { pages } = layoutResume(planResume(input(list, { details: { ...details, coursework: 'AP Chemistry, '.repeat(20), skills: 'Python, '.repeat(24) }, showPhoto: true })).model)
     for (const page of pages) {
       for (const p of page) {
         if (p.kind === 'text') {
           expect(p.y).toBeGreaterThanOrEqual(MARGIN_TOP)
           expect(p.y).toBeLessThanOrEqual(PAGE_HEIGHT - MARGIN_BOTTOM)
           expect(p.x).toBeGreaterThanOrEqual(MARGIN_X)
-          expect(p.x + measure(p.text, p.bold ? 'bold' : 'regular', p.size)).toBeLessThanOrEqual(PAGE_WIDTH - MARGIN_X + 0.01)
+          expect(p.x + measure(p.text, p.font, p.size)).toBeLessThanOrEqual(PAGE_WIDTH - MARGIN_X + 0.01)
         }
       }
     }
@@ -202,17 +202,17 @@ describe('T18.5 layout and file', () => {
 
   it('a heading is never the last thing on a page, and a page break never splits an entry', () => {
     // Fill page one nearly full, one section at a time, and look at every position of the break.
-    for (let n = 8; n < 16; n++) {
+    for (let n = 12; n < 26; n++) {
       const list = Array.from({ length: n }, (_, i) => achievement({ category: i < n - 2 ? 'School' : 'Awards', note: 'Two lines of note text here for height.' }))
       const { pages } = layoutResume(planResume(input(list, { details })).model)
       for (const page of pages) {
         const texts = page.filter((p) => p.kind === 'text')
         const last = texts[texts.length - 1]
-        if (last && last.kind === 'text') expect(last.size === 10.5 && last.bold).toBe(false)
+        if (last && last.kind === 'text') expect(last.size).not.toBe(HEADING_SIZE)
       }
       // Each entry's own lines stay together: the title and its detail are on the same page.
       for (const page of pages) {
-        const titleCount = page.filter((p) => p.kind === 'text' && p.bold && p.size === 11).length
+        const titleCount = page.filter((p) => p.kind === 'text' && p.font === 'bold' && p.size === BODY_SIZE).length
         expect(titleCount).toBeGreaterThan(0)
       }
     }
@@ -249,8 +249,10 @@ describe('T18.5 layout and file', () => {
     expect(broken.startsWith('%PDF-1.4')).toBe(true)
   })
 
-  it('wraps by real Helvetica widths', () => {
-    expect(measure('Hello', 'regular', 10)).toBeCloseTo(22.78, 2)
+  it('wraps by real Times widths', () => {
+    expect(measure('Hello', 'regular', 10)).toBeCloseTo(22.22, 2)
+    expect(measure('Hello', 'bold', 10)).toBeCloseTo(22.78, 2)
+    expect(measure('Hello', 'italic', 10)).toBeCloseTo(22.22, 2)
     const lines = wrapText('The quick brown fox jumps over the lazy dog '.repeat(5), 200, 'regular', 10)
     for (const line of lines) expect(measure(line, 'regular', 10)).toBeLessThanOrEqual(200)
     expect(wrapText('x'.repeat(200), 100, 'regular', 10).every((l) => measure(l, 'regular', 10) <= 100)).toBe(true)
@@ -298,5 +300,51 @@ describe('T18.5b accents, emoji and other writing systems', () => {
     // The brackets and backslash are inside hex strings, so they cannot end a string early.
     const xrefAt = Number(/startxref\n(\d+)/.exec(text)![1])
     expect(text.slice(xrefAt, xrefAt + 4)).toBe('xref')
+  })
+})
+
+describe('Phase 24 the classic look', () => {
+  const details = { ...EMPTY_RESUME_DETAILS, fullName: 'Ari Thapar', email: 'ari@example.com', location: 'Austin, TX', school: 'Westlake High', gradYear: '2028' }
+  const texts = (over: Partial<typeof details>, list = [achievement()]) =>
+    layoutResume(planResume(input(list, { details: { ...details, ...over } })).model).pages.flat().filter((p) => p.kind === 'text')
+
+  it('T24.2 centers the name and the contact line, and keeps the same margin on every side', () => {
+    expect(new Set([MARGIN_X, MARGIN_TOP, MARGIN_BOTTOM]).size).toBe(1)
+    const lines = texts({})
+    for (const text of ['Ari Thapar', 'Austin, TX | ari@example.com']) {
+      const line = lines.find((p) => p.text === text)!
+      expect(line.x + measure(line.text, line.font, line.size) / 2).toBeCloseTo(PAGE_WIDTH / 2, 5)
+    }
+  })
+
+  it('T24.3 puts Education first, with both GPAs as typed', () => {
+    const words = texts({ gpaWeighted: '4.30', gpaUnweighted: '3.8', coursework: 'AP Biology', testScores: 'SAT 1500' }).map((p) => p.text)
+    expect(words.slice(2)).toEqual(expect.arrayContaining(['Westlake High', 'Class of 2028', 'GPA:', '4.30 weighted | 3.8 unweighted', 'SAT 1500', 'AP Biology']))
+    expect(words.indexOf('EDUCATION')).toBe(2)
+    expect(words.indexOf('EDUCATION')).toBeLessThan(words.indexOf('ACADEMICS'))
+  })
+
+  it('T24.3 shows one GPA alone, and no GPA line when both are blank', () => {
+    expect(texts({ gpaUnweighted: '3.8' }).map((p) => p.text)).toContain('3.8 unweighted')
+    expect(texts({}).map((p) => p.text)).not.toContain('GPA:')
+  })
+
+  it('T24.4 leaves Education and Skills & Languages out when there is nothing to put in them', () => {
+    const words = texts({ school: '', gradYear: '' }).map((p) => p.text)
+    expect(words).not.toContain('EDUCATION')
+    expect(words).not.toContain('SKILLS & LANGUAGES')
+    expect(texts({ languages: 'Spanish' }).map((p) => p.text)).toContain('SKILLS & LANGUAGES')
+  })
+
+  it('T24.5 each sentence, or each line the user typed, is its own bullet', () => {
+    const bulletsOf = (note: string) => planResume(input([achievement({ note })])).model.sections[0].entries[0].bullets
+    expect(bulletsOf('Led 12 people. Raised $400.')).toEqual(['Led 12 people.', 'Raised $400.'])
+    expect(bulletsOf('- Led 12 people\n• Raised $400')).toEqual(['Led 12 people', 'Raised $400'])
+  })
+
+  it('T24.5 decimals and "U.S." do not cut a sentence in half', () => {
+    expect(splitSentences('Kept a 3.8 GPA in AP U.S. History. Ranked No. 1 in class!')).toEqual(['Kept a 3.8 GPA in AP U.S. History.', 'Ranked No. 1 in class!'])
+    const note = 'Raised giving by 3.5x for the U.S. team.'
+    expect(planResume(input([achievement({ note })])).model.sections[0].entries[0].bullets).toEqual([note])
   })
 })

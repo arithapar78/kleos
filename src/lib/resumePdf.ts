@@ -1,10 +1,14 @@
 // Turns the laid-out résumé into a PDF file, by hand, with no library.
 // Same idea as pdf.ts (numbered objects plus a table of where each starts),
-// with three additions: proportional Helvetica, coloured lines, and a JPEG
+// with three additions: proportional Times, coloured lines, and a JPEG
 // clipped to a circle.
 
-import { encodeWinAnsi, toHexString } from './pdfText'
+import { encodeWinAnsi, toHexString, type FontName } from './pdfText'
 import { PAGE_HEIGHT, PAGE_WIDTH, type LaidOutResume, type Primitive } from './resumeLayout'
+
+// The three built-in fonts and the short names the page commands use for them.
+const FONT_CODE: Record<FontName, string> = { regular: 'F1', bold: 'F2', italic: 'F3' }
+const BASE_FONTS = ['Times-Roman', 'Times-Bold', 'Times-Italic']
 
 export interface PdfPhoto {
   jpeg: Uint8Array
@@ -47,7 +51,7 @@ function drawCommands(prims: Primitive[], hasPhoto: boolean): string {
   for (const p of prims) {
     if (p.kind === 'text') {
       const [r, g, b] = p.color
-      ops.push(`BT /${p.bold ? 'F2' : 'F1'} ${num(p.size)} Tf ${num(r)} ${num(g)} ${num(b)} rg ${num(p.x)} ${num(PAGE_HEIGHT - p.y)} Td ${toHexString(encodeWinAnsi(p.text))} Tj ET`)
+      ops.push(`BT /${FONT_CODE[p.font]} ${num(p.size)} Tf ${num(r)} ${num(g)} ${num(b)} rg ${num(p.x)} ${num(PAGE_HEIGHT - p.y)} Td ${toHexString(encodeWinAnsi(p.text))} Tj ET`)
     } else if (p.kind === 'rule') {
       const [r, g, b] = p.color
       ops.push(`${num(p.width)} w ${num(r)} ${num(g)} ${num(b)} RG ${num(p.x1)} ${num(PAGE_HEIGHT - p.y)} m ${num(p.x2)} ${num(PAGE_HEIGHT - p.y)} l S`)
@@ -82,8 +86,8 @@ export function buildResumePdf(layout: LaidOutResume, photo?: PdfPhoto): Blob {
     length += bytes.length
   }
 
-  // Object numbers: 1 catalog, 2 page list, 3 and 4 fonts, 5 photo (if any), then a page and its content each.
-  const firstPageObject = photo ? 6 : 5
+  // Object numbers: 1 catalog, 2 page list, 3 to 5 fonts, 6 photo (if any), then a page and its content each.
+  const firstPageObject = photo ? 7 : 6
   const pageIds = layout.pages.map((_, i) => firstPageObject + i * 2)
   const offsets: number[] = []
   const startObject = (id: number) => {
@@ -96,19 +100,19 @@ export function buildResumePdf(layout: LaidOutResume, photo?: PdfPhoto): Blob {
   push('<< /Type /Catalog /Pages 2 0 R >>\nendobj\n')
   startObject(2)
   push(`<< /Type /Pages /Kids [${pageIds.map((id) => `${id} 0 R`).join(' ')}] /Count ${pageIds.length} >>\nendobj\n`)
-  startObject(3)
-  push('<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>\nendobj\n')
-  startObject(4)
-  push('<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>\nendobj\n')
+  BASE_FONTS.forEach((name, i) => {
+    startObject(3 + i)
+    push(`<< /Type /Font /Subtype /Type1 /BaseFont /${name} /Encoding /WinAnsiEncoding >>\nendobj\n`)
+  })
   if (photo) {
-    startObject(5)
+    startObject(6)
     push(
       `<< /Type /XObject /Subtype /Image /Width ${photo.width} /Height ${photo.height} /ColorSpace /${photo.components === 1 ? 'DeviceGray' : 'DeviceRGB'} /BitsPerComponent 8 /Filter /DCTDecode /Length ${photo.jpeg.length} >>\nstream\n`,
     )
     push(photo.jpeg)
     push('\nendstream\nendobj\n')
   }
-  const resources = `<< /Font << /F1 3 0 R /F2 4 0 R >>${photo ? ' /XObject << /Im1 5 0 R >>' : ''} >>`
+  const resources = `<< /Font << /F1 3 0 R /F2 4 0 R /F3 5 0 R >>${photo ? ' /XObject << /Im1 6 0 R >>' : ''} >>`
   layout.pages.forEach((page, i) => {
     const content = drawCommands(page, !!photo)
     startObject(pageIds[i])

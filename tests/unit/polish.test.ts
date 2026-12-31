@@ -10,7 +10,7 @@ import { setStoreForTests } from '../../server/storeInstance'
 import { memoryStore } from '../../server/store'
 import { BACKUP_FORMAT, buildBackup, deleteEverything, restoreBackup } from '../../src/lib/backup'
 import { db } from '../../src/lib/db'
-import { checkPolishedNote, checkPolishedSummary, checkPolishedTitle, inventedFact, similarTitles } from '../../src/lib/polishCheck'
+import { checkPolishedNote, checkPolishedTitle, inventedFact, similarTitles } from '../../src/lib/polishCheck'
 import { planResume, type ResumeInput } from '../../src/lib/resume'
 import { buildDraft, changedSincePolish, savedFromDraft, type SavedPolish } from '../../src/lib/resumePolish'
 import { getSavedPolish, savePolish } from '../../src/lib/resumePolishStore'
@@ -36,7 +36,6 @@ describe('T19.6 parsing the AI answer', () => {
   it('accepts a good answer, merging the same thing written twice', () => {
     const polish = parsePolish(
       answer({
-        summary: 'Student programmer and debater with experience in game design and public speaking.',
         entries: [
           { from: [1, 2], title: 'Scratch Summer Program', line: 'Built games in Scratch with a team of friends.', section: 'Academics' },
           { from: [3], title: 'Debate Nationals', line: 'Earned third place.', section: 'Honors & Awards' },
@@ -48,54 +47,51 @@ describe('T19.6 parsing the AI answer', () => {
       { sourceIds: ['a', 'b'], title: 'Scratch Summer Program', note: 'Built games in Scratch with a team of friends.', section: 'Academics' },
       { sourceIds: ['c'], title: 'Debate Nationals', note: 'Earned third place.', section: 'Honors & Awards' },
     ])
-    expect(polish?.summary).toMatch(/programmer/)
   })
 
   it('refuses an answer that is not usable', () => {
     expect(parsePolish('Sorry, I cannot do that.', two)).toBeUndefined()
     expect(parsePolish(answer({ nothing: true }), two)).toBeUndefined()
-    expect(parsePolish(answer({ summary: '', entries: [] }), two)).toBeUndefined()
+    expect(parsePolish(answer({ entries: [] }), two)).toBeUndefined()
   })
 
   it('a section that is not on the list falls back to the usual one', () => {
-    const polish = parsePolish(answer({ summary: '', entries: [{ from: [3], title: 'Debate Nationals', line: 'Earned third place.', section: 'Hall of Fame' }] }), two)
+    const polish = parsePolish(answer({ entries: [{ from: [3], title: 'Debate Nationals', line: 'Earned third place.', section: 'Hall of Fame' }] }), two)
     expect(polish?.entries[0].section).toBe('')
   })
 
   it('a merge pointing at a number that does not exist is ignored', () => {
-    const polish = parsePolish(answer({ summary: '', entries: [{ from: [1, 99], title: 'Scratch Summer Program', line: '', section: '' }, { from: [3], title: 'Debate Nationals', line: '', section: '' }] }), two)
+    const polish = parsePolish(answer({ entries: [{ from: [1, 99], title: 'Scratch Summer Program', line: '', section: '' }, { from: [3], title: 'Debate Nationals', line: '', section: '' }] }), two)
     expect(polish?.entries.map((e) => e.sourceIds)).toEqual([['c']])
   })
 
   it('a number used twice is only used the first time', () => {
-    const polish = parsePolish(answer({ summary: '', entries: [{ from: [3], title: 'Debate Nationals', line: '', section: '' }, { from: [3], title: 'Debate Nationals', line: '', section: '' }] }), two)
+    const polish = parsePolish(answer({ entries: [{ from: [3], title: 'Debate Nationals', line: '', section: '' }, { from: [3], title: 'Debate Nationals', line: '', section: '' }] }), two)
     expect(polish?.entries).toHaveLength(1)
   })
 
   it('two different things are never merged', () => {
-    const polish = parsePolish(answer({ summary: '', entries: [{ from: [1, 3], title: 'Scratch Summer Program', line: '', section: '' }] }), two)
+    const polish = parsePolish(answer({ entries: [{ from: [1, 3], title: 'Scratch Summer Program', line: '', section: '' }] }), two)
     expect(polish).toBeUndefined()
   })
 
   it('drops lines in the first person, the second person, too long, or cut off', () => {
     const base = { from: [3], title: 'Debate Nationals', section: '' }
     for (const line of ['I earned third place.', 'You earned third place.', 'Earned third place and kept going ...', 'Earned third place. ' + 'x'.repeat(200)]) {
-      const polish = parsePolish(answer({ summary: 'A debater.', entries: [{ ...base, line }] }), two)
+      const polish = parsePolish(answer({ entries: [{ ...base, line }] }), two)
       expect(polish?.entries ?? []).toHaveLength(0)
     }
   })
 
-  it('the summary must be résumé style: no I, no you, no weaknesses', () => {
-    const src = 'Robotics Club debate'
-    expect(checkPolishedSummary('Student leader in robotics and debate.', src).ok).toBe(true)
-    expect(checkPolishedSummary("You're someone who leads.", src).ok).toBe(false)
-    expect(checkPolishedSummary('I lead robotics and debate.', src).ok).toBe(false)
-    expect(checkPolishedSummary('Leads robotics but struggles with deadlines.', src).ok).toBe(false)
-    expect(checkPolishedSummary('x'.repeat(400), src).ok).toBe(false)
+  it('T24.1 the AI is never asked for a summary, and one it sends anyway is ignored', () => {
+    expect(polishPrompt(two)).not.toMatch(/summary/i)
+    const polish = parsePolish(answer({ summary: 'A debater.', entries: [{ from: [3], title: 'Debate Nationals', line: 'Earned third place.', section: '' }] }), two)
+    expect(polish).toEqual({ entries: [{ sourceIds: ['c'], title: 'Debate Nationals', note: 'Earned third place.', section: '' }] })
+    expect(parsePolish(answer({ summary: 'A debater.', entries: [] }), two)).toBeUndefined()
   })
 
   it('drops a line that names the student', () => {
-    const polish = parsePolish(answer({ summary: '', entries: [{ from: [3], title: 'Debate Nationals', line: 'Zara earned third place.', section: '' }] }), two)
+    const polish = parsePolish(answer({ entries: [{ from: [3], title: 'Debate Nationals', line: 'Zara earned third place.', section: '' }] }), two)
     expect(polish).toBeUndefined()
   })
 })
@@ -163,8 +159,8 @@ describe('T19.8 the route', () => {
     await handler(req(token, request([item({ id: 'a' }), item({ id: 'b', title: 'robotics club' })])), out)
     expect(out.sent.status).toBe(200)
     expect(out.sent.body.mock).toBe(true)
-    const polish = out.sent.body.polish as { summary: string; entries: { sourceIds: string[]; note: string }[] }
-    expect(polish.summary).toMatch(/^MOCK/)
+    const polish = out.sent.body.polish as { entries: { sourceIds: string[]; note: string }[] }
+    expect(polish.entries[0].note).toMatch(/^MOCK/)
     expect(polish.entries).toHaveLength(1)
     expect(polish.entries[0].sourceIds).toEqual(['a', 'b'])
     expect((await getCreditsFor(store, user, Date.now())).used).toBe(3)
@@ -199,10 +195,9 @@ describe('T19.8 the route', () => {
 
   it('a real-model answer is checked: a made-up fact leaves that entry out', async () => {
     const callText = async () =>
-      answer({ summary: 'Robotics club member.', entries: [{ from: [1], title: 'Robotics Club', line: 'Won the 2031 world cup.', section: '' }] })
-    const result = await polishResume(request([item({ id: 'a' })]), { apiKey: 'test', callText })
-    expect(result.ok && result.polish.entries).toEqual([])
-    expect(result.ok && result.polish.summary).toBe('Robotics club member.')
+      answer({ entries: [{ from: [2], title: 'Robotics Club', line: 'Won the 2031 world cup.', section: '' }, { from: [1], title: 'Debate', line: '', section: '' }] })
+    const result = await polishResume(request([item({ id: 'b', title: 'Debate' }), item({ id: 'a' })]), { apiKey: 'test', callText })
+    expect(result.ok && result.polish.entries.map((e) => e.title)).toEqual(['Debate'])
   })
 
   it('mock merges the same title and says it is a sample', () => {
@@ -216,7 +211,6 @@ describe('T19.9 stored polish', () => {
   }
   const polishFor = (a: Achievement): SavedPolish => ({
     writtenAt: 1,
-    summary: 'Robotics student.',
     entries: [{ sourceIds: [a.id], sourceUpdatedAt: { [a.id]: a.updatedAt }, title: 'Robotics Club', note: 'Built robots.', section: '' }],
   })
   const baseInput = (achievements: Achievement[], polish?: SavedPolish): ResumeInput => ({
@@ -227,7 +221,7 @@ describe('T19.9 stored polish', () => {
     const a = achievement({})
     const entry = planResume(baseInput([a], polishFor(a))).model.sections[0].entries[0]
     expect(entry.title).toBe('Robotics Club')
-    expect(entry.note).toBe('Built robots.')
+    expect(entry.bullets).toEqual(['Built robots.'])
   })
 
   it('an edited achievement is "changed since polish" and uses the original wording', () => {
@@ -237,7 +231,7 @@ describe('T19.9 stored polish', () => {
     expect(changedSincePolish([edited], polish)).toBe(1)
     const entry = planResume(baseInput([edited], polish)).model.sections[0].entries[0]
     expect(entry.title).toBe('Robotics')
-    expect(entry.note).toBe('new words')
+    expect(entry.bullets).toEqual(['new words'])
     expect(changedSincePolish([a], polish)).toBe(0)
   })
 
@@ -249,13 +243,11 @@ describe('T19.9 stored polish', () => {
   it('the draft keeps everything by default and an undone line is not stored', () => {
     const a = achievement({})
     const b = achievement({ id: 'a2', title: 'Debate' })
-    const draft = buildDraft({ summary: 'Student.', entries: [{ sourceIds: ['a1'], title: 'Robotics Club', note: 'Built robots.', section: '' }, { sourceIds: ['a2'], title: 'Debate Team', note: 'Spoke.', section: '' }] }, [a, b], false)
+    const draft = buildDraft({ entries: [{ sourceIds: ['a1'], title: 'Robotics Club', note: 'Built robots.', section: '' }, { sourceIds: ['a2'], title: 'Debate Team', note: 'Spoke.', section: '' }] }, [a, b], false)
     expect(draft.entries.every((d) => d.use)).toBe(true)
     draft.entries[1].use = false
     const saved = savedFromDraft(draft, 5)
     expect(saved.entries.map((e) => e.title)).toEqual(['Robotics Club'])
-    draft.useSummary = false
-    expect(savedFromDraft(draft, 5).summary).toBe('')
   })
 
   it('backup format 5 round-trips it, older formats still restore, and Delete everything removes it', async () => {
@@ -279,6 +271,13 @@ describe('T19.9 stored polish', () => {
     }
     expect(await db.achievements.count()).toBe(4)
     expect(await getSavedPolish()).toBeUndefined()
+  })
+
+  it('T24.1 a summary saved by an older version is dropped, the lines are kept', async () => {
+    await deleteEverything()
+    const old = { ...polishFor(achievement({})), summary: 'Robotics student.' }
+    await db.settings.put({ key: 'resumePolish', value: old })
+    expect(await getSavedPolish()).toEqual(polishFor(achievement({})))
   })
 
   it('a damaged polish block in a backup is ignored', async () => {

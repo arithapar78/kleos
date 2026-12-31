@@ -10,13 +10,16 @@ const done = (input: ChecklistInput) => profileChecklist(input).filter((i) => i.
 describe('T19.12 the profile checklist', () => {
   it('starts with nothing done', () => {
     expect(done(base)).toEqual([])
-    expect(checklistProgress(profileChecklist(base))).toEqual({ done: 0, total: 5, complete: false })
+    expect(checklistProgress(profileChecklist(base))).toEqual({ done: 0, total: 6, complete: false })
   })
 
   it('counts each thing from what is saved', () => {
     expect(done({ ...base, hasHeadshot: true })).toEqual(['photo'])
     expect(done({ ...base, details: EMPTY_RESUME_DETAILS })).toEqual([]) // saved but empty is not "filled in"
     expect(done({ ...base, details: { ...EMPTY_RESUME_DETAILS, email: 'a@b.com' } })).toEqual(['details'])
+    // T24.3: either GPA counts, because not every school gives both.
+    expect(done({ ...base, details: { ...EMPTY_RESUME_DETAILS, gpaWeighted: '4.3' } })).toEqual(['gpa'])
+    expect(done({ ...base, details: { ...EMPTY_RESUME_DETAILS, gpaUnweighted: '3.8' } })).toEqual(['gpa'])
     expect(done({ ...base, achievementCount: 4 })).toEqual([])
     expect(done({ ...base, achievementCount: 5 })).toEqual(['achievements'])
     expect(done({ ...base, goal: '  ' })).toEqual([])
@@ -24,9 +27,9 @@ describe('T19.12 the profile checklist', () => {
     expect(done({ ...base, exportedAt: 1 })).toEqual(['export'])
   })
 
-  it('is complete, and so hidden, only when all five are done', () => {
-    const all: ChecklistInput = { hasHeadshot: true, details: { ...EMPTY_RESUME_DETAILS, fullName: 'Ari' }, achievementCount: 7, goal: 'MIT', exportedAt: 1 }
-    expect(checklistProgress(profileChecklist(all))).toEqual({ done: 5, total: 5, complete: true })
+  it('is complete, and so hidden, only when all six are done', () => {
+    const all: ChecklistInput = { hasHeadshot: true, details: { ...EMPTY_RESUME_DETAILS, fullName: 'Ari', gpaWeighted: '4.3' }, achievementCount: 7, goal: 'MIT', exportedAt: 1 }
+    expect(checklistProgress(profileChecklist(all))).toEqual({ done: 6, total: 6, complete: true })
     expect(checklistProgress(profileChecklist({ ...all, goal: '' })).complete).toBe(false)
   })
 })

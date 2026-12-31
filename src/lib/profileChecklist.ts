@@ -1,10 +1,10 @@
-// The "Profile checklist" on the résumé card: five small things that make a
+// The "Profile checklist" on the résumé card: six small things that make a
 // résumé better. Pure, so the counting is tested without a browser. No
 // streaks and no countdowns: it is a to-do list that goes away when done.
 
 import type { ResumeDetails } from './validation'
 
-export type ChecklistKey = 'photo' | 'details' | 'achievements' | 'goal' | 'export'
+export type ChecklistKey = 'photo' | 'details' | 'gpa' | 'achievements' | 'goal' | 'export'
 
 export interface ChecklistItem {
   key: ChecklistKey
@@ -27,6 +27,7 @@ export function profileChecklist(input: ChecklistInput): ChecklistItem[] {
   return [
     { key: 'photo', label: 'Add a profile photo', done: input.hasHeadshot },
     { key: 'details', label: 'Fill in your résumé details', done: Boolean(d && (d.fullName || d.email || d.phone)) },
+    { key: 'gpa', label: 'Add your weighted and unweighted GPA', done: Boolean(d && (d.gpaWeighted || d.gpaUnweighted)) }, // not every school gives both
     { key: 'achievements', label: `Save ${ACHIEVEMENTS_TARGET} or more achievements`, done: input.achievementCount >= ACHIEVEMENTS_TARGET },
     { key: 'goal', label: 'Set a goal', done: input.goal.trim() !== '' },
     { key: 'export', label: 'Export your first résumé', done: input.exportedAt !== undefined },
