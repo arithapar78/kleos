@@ -105,3 +105,41 @@ test('T25.4 export for a portfolio saves a zip and sends nothing', async ({ page
   expect(Object.keys(files).sort()).toEqual(['achievements.json', 'achievements.txt', 'photos/01-science-fair/1.jpg'])
   expect(sent).toEqual([])
 })
+
+test('T25.7 both exports are one tap from the achievements, and ignore the search', async ({ page }) => {
+  const open = page.getByRole('button', { name: 'Export or back up' })
+  await expect(open).toHaveCount(0)
+
+  await page.getByTestId('camera-input').setInputFiles(photoFile())
+  const sheet = page.getByRole('dialog', { name: 'New achievement' })
+  await sheet.getByLabel('Title').fill('Science fair')
+  await sheet.getByRole('button', { name: 'Awards', exact: true }).click()
+  await sheet.getByRole('button', { name: 'Save' }).click()
+  await expect(sheet).toBeHidden()
+
+  // Big enough for a thumb, and no taller than the search box beside it.
+  const search = page.getByLabel('Search achievements')
+  const [button, box] = [await open.boundingBox(), await search.boundingBox()]
+  expect(button!.width).toBeGreaterThanOrEqual(44)
+  expect(button!.height).toBeGreaterThanOrEqual(44)
+  expect(Math.abs(button!.height - box!.height)).toBeLessThanOrEqual(1)
+
+  await search.fill('matches nothing')
+  await expect(page.getByTestId('achievement-card')).toHaveCount(0)
+  await open.click()
+  const copy = page.getByRole('dialog', { name: 'Export or back up' })
+  for (const [name, file, inside] of [
+    ['Export for a portfolio', /^kleos-portfolio-.*\.zip$/, 'achievements.json'],
+    ['Back up everything', /^kleos-backup-.*\.zip$/, 'manifest.json'],
+  ] as const) {
+    const downloadPromise = page.waitForEvent('download')
+    await copy.getByRole('button', { name }).click()
+    const download = await downloadPromise
+    expect(download.suggestedFilename()).toMatch(file)
+    const files = unzipSync(new Uint8Array(readFileSync(await download.path())))
+    expect(new TextDecoder().decode(files[inside])).toContain('Science fair')
+    await expect(copy.getByRole('status')).toContainText('Saved to your downloads')
+  }
+  await copy.getByRole('button', { name: 'Close' }).click()
+  await expect(copy).toBeHidden()
+})

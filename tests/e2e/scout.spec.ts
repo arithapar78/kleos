@@ -3,7 +3,7 @@
 
 import { expect, test } from '@playwright/test'
 import { signInForTest } from './helpers/account'
-import { openFreshApp, photoFile } from './helpers/app'
+import { closeHello, openFreshApp, photoFile } from './helpers/app'
 
 async function addQuick(page: import('@playwright/test').Page, title: string, category: string) {
   await page.getByRole('button', { name: 'Add without a photo' }).click()
@@ -209,4 +209,30 @@ test('a Save offer with no known date asks for the date instead of saving a gues
 
   await page.getByRole('tab', { name: 'Achievements' }).click()
   await expect(page.getByTestId('achievement-card').filter({ hasText: 'certificate.png' })).toContainText('Jun 23, 2026')
+})
+
+test('T25.6 Delete everything, opened from the Scout tab, takes the conversation with it', async ({ page }) => {
+  await addQuick(page, 'Chess club captain', 'School')
+  await signInForTest(page, 'scout-wipe')
+  await page.getByRole('tab', { name: 'Scout' }).click()
+  await page.getByTestId('scout-input').fill('Something private')
+  await page.getByTestId('scout-send').click()
+  await expect(page.getByTestId('scout-reply')).toBeVisible()
+
+  await page.getByRole('button', { name: 'Settings' }).click()
+  const settings = page.getByRole('dialog', { name: 'Settings' })
+  await settings.getByRole('button', { name: 'Delete everything' }).click()
+  await settings.getByLabel('Type DELETE to confirm').fill('DELETE')
+  await settings.getByRole('button', { name: 'Delete everything' }).click()
+  await expect(settings).toContainText('0 achievements saved')
+  await settings.getByRole('button', { name: 'Done' }).click()
+
+  // Gone from the screen straight away, and still gone after a reload.
+  await expect(page.getByTestId('scout-mine')).toHaveCount(0)
+  // The hello card is back, because the app is as good as new.
+  await page.reload()
+  await closeHello(page)
+  await page.getByRole('tab', { name: 'Scout' }).click()
+  await expect(page.getByTestId('scout-view')).toBeVisible()
+  await expect(page.getByTestId('scout-mine')).toHaveCount(0)
 })
