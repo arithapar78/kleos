@@ -147,7 +147,7 @@ Added to privacy.html: Vercel and Upstash by name, Anthropic's 30-day deletion, 
 Still open, and only a person can close them:
 
 - **COPPA consent for under 13: closed by switching it off (2026-12-28).** The tick box was not one of the methods in 16 CFR 312.5(b), so the server now refuses all AI for an under-13 profile (`under13AiEnabled()` in `server/consent.ts`). Do not turn it on before a listed method is built.
-- **COPPA notice** must name the operator with a postal address, phone number and email. privacy.html has the name, phone and email (hello@learntav.com). A postal address is still missing.
+- **COPPA notice** must name the operator with a postal address, phone number and email. privacy.html has the name (LearnTAV LLC), phone and email (hello@learntav.com). A postal address is still missing.
 - **COPPA also wants** a written information security program (312.8).
 - **Background checks.** Massachusetts G.L. c.6 s.172H makes organizations primarily engaged in programs for children run a CORI check before accepting an employee or volunteer. Ask a lawyer whether STEAM Buddies counts; act as if it does until then.
 - **App stores.** Texas's app store age law is in force; more states start in 2027. It matters when Kleos goes into an app store.
