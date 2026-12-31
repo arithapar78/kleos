@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useState, type ChangeEvent } from 'react'
 import { useAccount } from '../lib/account'
 import { getResumeDetails, saveResumeDetails } from '../lib/resumeDetails'
 import {
@@ -18,13 +18,19 @@ interface Props {
   onOpenChange?: (open: boolean) => void
 }
 
-const FIELDS: { key: keyof ResumeDetails; label: string; type?: string; inputMode?: 'email' | 'tel' | 'numeric'; autoComplete?: string }[] = [
+const FIELDS: { key: keyof ResumeDetails; label: string; type?: string; inputMode?: 'email' | 'tel' | 'numeric' | 'decimal'; autoComplete?: string; placeholder?: string; long?: boolean }[] = [
   { key: 'fullName', label: 'Full name', autoComplete: 'name' },
   { key: 'email', label: 'Email', type: 'email', inputMode: 'email', autoComplete: 'email' },
   { key: 'phone', label: 'Phone', type: 'tel', inputMode: 'tel', autoComplete: 'tel' },
   { key: 'location', label: 'City and state' },
   { key: 'school', label: 'School' },
   { key: 'gradYear', label: 'Graduation year', inputMode: 'numeric' },
+  { key: 'gpaWeighted', label: 'Weighted GPA', inputMode: 'decimal', placeholder: 'Like 4.3' },
+  { key: 'gpaUnweighted', label: 'Unweighted GPA', inputMode: 'decimal', placeholder: 'Like 3.8' },
+  { key: 'testScores', label: 'Test scores', placeholder: 'Like SAT 1450, AP Biology (5)' },
+  { key: 'coursework', label: 'Relevant coursework', placeholder: 'Like AP Calculus BC, Honors Chemistry', long: true },
+  { key: 'skills', label: 'Skills', placeholder: 'Like Python, video editing' },
+  { key: 'languages', label: 'Languages', placeholder: 'Like Spanish (fluent)' },
   { key: 'headline', label: 'Short headline' },
 ]
 
@@ -68,6 +74,8 @@ export default function ResumeDetailsForm({ onSaved, open, onOpenChange }: Props
     setNote('Saved on this phone.')
   }
 
+  const box = 'min-h-11 rounded-xl bg-surface px-3 text-base font-normal ring-1 ring-line placeholder:text-ink/40'
+
   return (
     <details
       className="mt-5 rounded-2xl ring-1 ring-line"
@@ -84,23 +92,25 @@ export default function ResumeDetailsForm({ onSaved, open, onOpenChange }: Props
           void save()
         }}
       >
-        <p className="text-sm text-ink/60">Used only for the heading of your résumé. Stays on this phone.</p>
+        <p className="text-sm text-ink/60">Goes on your résumé. Leave anything blank to skip it. Stays on this phone.</p>
         {FIELDS.map((f) => {
           const max = f.key in RESUME_LIMITS ? RESUME_LIMITS[f.key as keyof typeof RESUME_LIMITS] : 4
+          const field = {
+            maxLength: max + 20,
+            value: values[f.key],
+            placeholder: f.placeholder,
+            'data-testid': `resume-${f.key}`,
+            onChange: (e: ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => setValues({ ...values, [f.key]: e.target.value }),
+            'aria-invalid': errors[f.key] ? true : undefined,
+          }
           return (
             <label key={f.key} className="flex flex-col gap-1 text-sm font-medium">
               {f.label}
-              <input
-                type={f.type ?? 'text'}
-                inputMode={f.inputMode}
-                autoComplete={f.autoComplete}
-                maxLength={max + 20}
-                value={values[f.key]}
-                data-testid={`resume-${f.key}`}
-                onChange={(e) => setValues({ ...values, [f.key]: e.target.value })}
-                className="min-h-11 rounded-xl bg-surface px-3 text-base font-normal ring-1 ring-line"
-                aria-invalid={errors[f.key] ? true : undefined}
-              />
+              {f.long ? (
+                <textarea {...field} rows={3} className={`${box} py-2`} />
+              ) : (
+                <input {...field} type={f.type ?? 'text'} inputMode={f.inputMode} autoComplete={f.autoComplete} className={box} />
+              )}
               {f.key === 'email' && !hadSaved && values.email && !errors.email && (
                 <span className="text-xs font-normal text-ink/60" data-testid="resume-email-hint">
                   Not saved yet. This is your account email. Tap Save details to put it on your résumé.

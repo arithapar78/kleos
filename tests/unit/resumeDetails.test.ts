@@ -49,6 +49,22 @@ describe('T18.2 résumé details validation', () => {
     expect(validateResumeDetails({ gradYear: '2100' }).ok).toBe(true)
   })
 
+  it('T24.3 accepts GPAs on the 4, 5 and 100 point scales, kept as typed', () => {
+    for (const [gpaWeighted, gpaUnweighted] of [['4.3', '3.80'], ['4.0', '4.0'], ['104.5', '96'], ['4.5', '95'], ['', '3.9'], ['4.6', '']]) {
+      const r = validateResumeDetails({ gpaWeighted, gpaUnweighted })
+      expect(r.ok && [r.value.gpaWeighted, r.value.gpaUnweighted]).toEqual([gpaWeighted, gpaUnweighted])
+    }
+  })
+
+  it('T24.3 refuses a GPA that is not a number, is out of range, or has weighted below unweighted', () => {
+    for (const bad of ['A+', '3.8/4', '0', '-3', '3,8', '500']) {
+      expect(validateResumeDetails({ gpaUnweighted: bad }).ok).toBe(false)
+      expect(validateResumeDetails({ gpaWeighted: bad }).ok).toBe(false)
+    }
+    const r = validateResumeDetails({ gpaWeighted: '3.5', gpaUnweighted: '3.8' })
+    expect(!r.ok && r.errors.gpaWeighted).toMatch(/can't be lower/)
+  })
+
   it('refuses text over each limit', () => {
     for (const field of Object.keys(RESUME_LIMITS) as (keyof typeof RESUME_LIMITS)[]) {
       if (field === 'email' || field === 'phone') continue

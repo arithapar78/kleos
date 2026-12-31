@@ -26,7 +26,7 @@ test('T19.12 the résumé card is first on Me, with big buttons and a checklist'
   expect((await page.getByTestId('profile-card').boundingBox())!.y).toBeGreaterThan(cardTop)
   expect((await page.getByTestId('me-list').boundingBox())!.y).toBeGreaterThan(cardTop)
   await expect(card.getByTestId('export-resume')).toBeVisible()
-  await expect(page.getByTestId('checklist-progress')).toHaveText('0 of 5 done')
+  await expect(page.getByTestId('checklist-progress')).toHaveText('0 of 6 done')
 })
 
 test('T19.12 each checklist line goes straight to where it is done, and progress counts up', async ({ page }) => {
@@ -38,12 +38,12 @@ test('T19.12 each checklist line goes straight to where it is done, and progress
   await expect(page.getByTestId('resume-fullName')).toBeVisible()
   await page.getByTestId('resume-fullName').fill('Ari Thapar')
   await page.getByTestId('resume-save').click()
-  await expect(page.getByTestId('checklist-progress')).toHaveText('1 of 5 done')
+  await expect(page.getByTestId('checklist-progress')).toHaveText('1 of 6 done')
   await expect(page.getByTestId('resume-card-name')).toHaveText('Ari Thapar')
 
   // Photo: the line is a label for the file picker, so choosing a file completes it.
   await page.getByTestId('headshot-input').setInputFiles(photoFile('me.png', 300, 300))
-  await expect(page.getByTestId('checklist-progress')).toHaveText('2 of 5 done')
+  await expect(page.getByTestId('checklist-progress')).toHaveText('2 of 6 done')
 
   // Achievements: goes to the Timeline with the add sheet open.
   await page.getByTestId('check-achievements').click()
@@ -62,16 +62,17 @@ test('T19.12 each checklist line goes straight to where it is done, and progress
   await page.getByTestId('check-export').click()
   await download
   await expect(page.getByTestId('check-export')).toHaveAttribute('data-done', 'true')
-  await expect(page.getByTestId('checklist-progress')).toHaveText('3 of 5 done')
+  await expect(page.getByTestId('checklist-progress')).toHaveText('3 of 6 done')
 })
 
-test('T19.12 the checklist disappears at 5 of 5', async ({ page }) => {
+test('T19.12 the checklist disappears at 6 of 6', async ({ page }) => {
   for (const title of ['One', 'Two', 'Three', 'Four']) await addQuick(page, title)
   await addQuick(page, 'Five')
   await me(page)
   await page.getByTestId('headshot-input').setInputFiles(photoFile('me.png', 300, 300))
   await page.getByTestId('check-details').click()
   await page.getByTestId('resume-fullName').fill('Ari')
+  await page.getByTestId('resume-gpaUnweighted').fill('3.8')
   await page.getByTestId('resume-save').click()
   await page.evaluate(async () => {
     const open = indexedDB.open('trophy-case')

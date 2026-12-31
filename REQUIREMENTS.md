@@ -1386,3 +1386,35 @@ No payment for the Helper (still free in beta), no yearly price, no free trial, 
 
 - [x] T23.9 Unit: when the panels may open, credits per plan. T23.10 E2E: not for a new user, then after the third save on a second day; the panels, the cart, the questions.
 
+---
+
+## Phase 24: A résumé that looks like a real one
+
+Asked for by Vishal on 2026-12-31, with three real student résumés as examples and feedback from a student: the template was hard to look at, a summary does not belong on a résumé, and the margins were off. **Replaces the parts of Phases 18 and 19 named below.**
+
+### What this phase does not do
+
+No choice of templates, no new library, no new server route, no change to which achievements are picked or what order the sections go in.
+
+### Feature 61: The classic look
+
+- [ ] 61.1 Times, black on white, one column. Name and contact line in the middle, a thin line under each heading, the same 0.6 inch margin on all four sides. (Replaces the font and colour in 32.8.)
+- [ ] 61.2 Each entry: title in bold with the date on the right, then role, organisation and result in italics, then bullets. Each sentence of the note, or each line the user typed, is a bullet: at most 4, each at most 3 lines. (Replaces the "one or two lines" in 32.6 and 33.7. Still no "...".)
+- [ ] 61.3 **No summary.** The résumé never has one, and Polish with AI no longer writes one. (Replaces the summary in 33.1, 33.11 to 33.13 and 33.15.)
+- [ ] 61.4 A decimal ("3.8") or a short form ("U.S.") never cuts a sentence in half.
+
+### Feature 62: Education, GPA and skills
+
+- [ ] 62.1 Résumé details also asks for weighted GPA, unweighted GPA, test scores, relevant coursework, skills and languages. All optional, all kept on the device only, all in the backup.
+- [ ] 62.2 Each GPA is a number (up to 100 unweighted, 120 weighted), shown as typed. On a 4 or 5 point scale, weighted cannot be lower than unweighted.
+- [ ] 62.3 An **Education** section comes first: school, class year, GPA, test scores, coursework. School and class year move there from the contact line. **Skills & Languages** comes last. Either is left out when empty.
+- [ ] 62.4 The profile checklist has a sixth line, "Add your weighted and unweighted GPA". One of the two is enough, because not every school gives both.
+
+### Phase 24 tests
+
+- [x] T24.1 Unit: no summary on the résumé, in the AI's instructions, or kept from an older version.
+- [x] T24.2 Unit: centred heading, equal margins.
+- [x] T24.3 Unit: GPA rules, the Education section, the checklist line.
+- [x] T24.4 Unit: empty Education and Skills & Languages are left out.
+- [x] T24.5 Unit: bullets, decimals and short forms.
+- [x] T24.6 E2E: enter both GPAs, see the message for a bad pair, reload, export.

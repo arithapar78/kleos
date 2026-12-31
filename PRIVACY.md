@@ -91,7 +91,7 @@ The categories a user makes (Debate, Robotics) are stored on the device with eve
 
 ### Headshot and résumé (Phase 18)
 
-An optional headshot (cropped to a square, shrunk to 600 px, re-encoded so its hidden details are gone) and optional résumé details (name, email, phone, city and state, school, graduation year, headline) are kept on the device only (settings table, `profileHeadshot` and `resumeDetails`). They are **never sent to the AI or the server**, travel in the backup file, and are removed by "Delete everything". The résumé PDF is built on the phone with no network request and goes only where the user shares or saves it. If the user is signed in, the email box is prefilled with the account email already held in the browser; nothing new is sent.
+An optional headshot (cropped to a square, shrunk to 600 px, re-encoded so its hidden details are gone) and optional résumé details (name, email, phone, city and state, school, graduation year, weighted and unweighted GPA, test scores, coursework, skills, languages, headline) are kept on the device only (settings table, `profileHeadshot` and `resumeDetails`). They are **never sent to the AI or the server**, travel in the backup file, and are removed by "Delete everything". The résumé PDF is built on the phone with no network request and goes only where the user shares or saves it. If the user is signed in, the email box is prefilled with the account email already held in the browser; nothing new is sent.
 
 ### The hello card (Phase 12)
 

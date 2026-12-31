@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { fitPieces, fitSentences, measure } from '../../src/lib/pdfText'
+import { fitBullets, fitPieces, measure, splitSentences } from '../../src/lib/pdfText'
 import {
   dropPhotoTalk,
   hasContactDetails,
@@ -56,12 +56,14 @@ describe('T19.1 photo talk and the coaching summary stay off the résumé', () =
 
   it('a photo-talk note never reaches the résumé model', () => {
     const plan = planResume(input([a({ note: 'The photo shows a website. Built the site for the club.' })]))
-    expect(plan.model.sections[0].entries[0].note).toBe('Built the site for the club.')
+    expect(plan.model.sections[0].entries[0].bullets).toEqual(['Built the site for the club.'])
   })
 
-  it('the résumé has no summary unless one is given (the coaching summary is not an input at all)', () => {
-    expect(planResume(input([a()])).model.summary).toBe('')
-    expect(planResume(input([a()], { summary: 'Robotics captain.' })).model.summary).toBe('Robotics captain.')
+  it('T24.1 the résumé never has a summary, even from polish saved by an older version', () => {
+    const polish = { writtenAt: 1, entries: [], summary: 'Robotics captain.' }
+    const { pages } = layoutResume(planResume(input([a()], { polish })).model)
+    const words = pages.flat().map((p) => (p.kind === 'text' ? p.text : '')).join(' ')
+    expect(words).not.toMatch(/summary|robotics captain/i)
   })
 })
 
@@ -94,17 +96,13 @@ describe('T19.2 duplicate merge', () => {
 describe('T19.3 no "..." anywhere', () => {
   const long = 'First sentence is short. Second sentence is a bit longer than the first one was. ' + 'Third sentence keeps going and going '.repeat(8) + 'until the end.'
 
-  it('cuts back to whole sentences that fit', () => {
-    const lines = fitSentences(long, 300, 'regular', 10, 2)
-    const text = lines.join(' ')
-    expect(lines.length).toBeLessThanOrEqual(2)
-    expect(text).not.toContain('...')
-    expect(text.endsWith('.')).toBe(true)
-    expect(long.startsWith(text)).toBe(true)
+  it('keeps whole sentences as bullets and stops at the first that is too long', () => {
+    const bullets = fitBullets(splitSentences(long), 300, 'regular', 10, { linesEach: 2, bullets: 4 })
+    expect(bullets.map((lines) => lines.join(' '))).toEqual(['First sentence is short.', 'Second sentence is a bit longer than the first one was.'])
   })
 
   it('leaves the note out if not even one sentence fits', () => {
-    expect(fitSentences('word '.repeat(200) + 'end.', 200, 'regular', 10, 2)).toEqual([])
+    expect(fitBullets(['word '.repeat(200) + 'end.'], 200, 'regular', 10, { linesEach: 2, bullets: 4 })).toEqual([])
   })
 
   it('drops the trailing pieces of a facts line instead of cutting it', () => {
