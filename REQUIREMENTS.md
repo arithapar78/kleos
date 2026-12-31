@@ -1431,6 +1431,7 @@ Asked for by Vishal on 2026-12-31. (Phase 24 is the résumé work, built separat
 - [ ] 63.2 The backup restores in any account, signed in or not, on any device or browser. Settings says so, and says that clearing cookies and site data erases what is saved.
 - [ ] 63.3 The zip has a READ ME.txt that says what it is, how to restore it, and to keep it private.
 - [ ] 63.4 Not carried: the first name used for the greeting (23.2), the account, the plan, STEAM Buddies chats, and offers Scout made that were never answered.
+- [ ] 63.5 "Delete everything" also erases the Scout conversation, on screen and on the device. (Asked for by Vishal on 2026-12-31.)
 
 ### Feature 64: Export for a portfolio
 
@@ -1445,3 +1446,4 @@ Asked for by Vishal on 2026-12-31. (Phase 24 is the résumé work, built separat
 - [x] T25.2 Unit: format 7 round trip, restoring twice, format 6, and damaged data.
 - [x] T25.3 E2E: a backup from one browser restores in a brand new one, photo included.
 - [x] T25.4 E2E: the portfolio export downloads the right files and makes no network request.
+- [x] T25.5 Unit and T25.6 E2E: Delete everything erases the Scout conversation.

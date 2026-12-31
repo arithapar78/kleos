@@ -444,4 +444,4 @@ Requirements: REQUIREMENTS.md Phase 25.
 - **Backup format 7** (`src/lib/backup.ts`) adds the Scout conversation, the AI profile summary and a READ ME.txt. Formats 1 to 6 still restore. A new settings key or table must be added to both `buildBackup` and `restoreBackup`.
 - **Export for a portfolio** (`src/lib/portfolioExport.ts`) is the file for handing to someone else. Never add private fields to it.
 - Two older tests that pinned the backup format to exactly 6 now say "6 or newer".
-- **Noticed, not fixed:** "Delete everything" does not clear the Scout conversation.
+- "Delete everything" now erases the Scout conversation too. It used to leave it on the phone.

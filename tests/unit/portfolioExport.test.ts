@@ -80,6 +80,12 @@ describe('T25.2 backup format 7', () => {
     expect(await getSavedSummary()).toEqual(summary)
   })
 
+  it('T25.5 Delete everything erases the Scout chat too', async () => {
+    await addScoutMessage({ role: 'user', text: 'Something private' })
+    await deleteEverything()
+    expect(await listScoutMessages()).toEqual([])
+  })
+
   it('keeps an offer Scout is still waiting on, and does not restore old ones', async () => {
     const proposed = { title: 'T', date: '2026-01-01', category: 'School', note: '' } as never
     await addScoutMessage({ role: 'scout', text: 'Save this?', at: 1, proposed })

@@ -264,7 +264,8 @@ export async function restoreBackup(file: Blob): Promise<BackupSummary> {
 }
 
 export async function deleteEverything(): Promise<void> {
-  await db.transaction('rw', [db.achievements, db.photos, db.rankings, db.settings, db.courses, db.activityTags, db.savedColleges], async () => {
+  await db.transaction('rw', [db.achievements, db.photos, db.rankings, db.settings, db.courses, db.activityTags, db.savedColleges, db.scoutMessages], async () => {
+    await db.scoutMessages.clear()
     await db.courses.clear()
     await db.activityTags.clear()
     await db.savedColleges.clear()

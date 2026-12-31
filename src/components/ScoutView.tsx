@@ -59,9 +59,11 @@ export default function ScoutView({
   const fileInput = useRef<HTMLInputElement>(null)
   const bottom = useRef<HTMLDivElement>(null)
 
+  // Read again when the achievements change, because "Delete everything" and
+  // a restore can be done from Settings while this screen is open.
   useEffect(() => {
     void listScoutMessages().then(setMessages)
-  }, [])
+  }, [achievements])
 
   // Pick up any change that is still waiting for its Undo, so it survives
   // switching tabs (like the offer itself does).
