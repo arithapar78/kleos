@@ -23,7 +23,8 @@ function isStrength(value: unknown): value is Strength {
   return typeof s.name === 'string' && typeof s.why === 'string' && Array.isArray(s.achievementIds)
 }
 
-function isSavedSummary(value: unknown): value is SavedSummary {
+// Also used when a backup is restored.
+export function isSavedSummary(value: unknown): value is SavedSummary {
   if (typeof value !== 'object' || value === null) return false
   const s = value as Partial<SavedSummary>
   return (

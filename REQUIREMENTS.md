@@ -1386,3 +1386,29 @@ No payment for the Helper (still free in beta), no yearly price, no free trial, 
 
 - [x] T23.9 Unit: when the panels may open, credits per plan. T23.10 E2E: not for a new user, then after the third save on a second day; the panels, the cart, the questions.
 
+---
+
+## Phase 25: Take everything with you
+
+Asked for by Vishal on 2026-12-31. (Phase 24 is the résumé work, built separately.)
+
+### Feature 61: A backup that moves to any account
+
+- [ ] 61.1 "Back up everything" also carries the Scout conversation and the AI profile summary (**backup format 7**). Formats 1 to 6 still restore, and a backup without them leaves the ones on the phone alone.
+- [ ] 61.2 The backup restores in any account, signed in or not, on any device or browser. Settings says so, and says that clearing cookies and site data erases what is saved.
+- [ ] 61.3 The zip has a READ ME.txt that says what it is, how to restore it, and to keep it private.
+- [ ] 61.4 Not carried: the first name used for the greeting (23.2), the account, the plan, STEAM Buddies chats, and offers Scout made that were never answered.
+
+### Feature 62: Export for a portfolio
+
+- [ ] 62.1 Settings has "Export for a portfolio": one zip with `achievements.txt`, `achievements.json` and a folder of photos per achievement, newest first.
+- [ ] 62.2 Each achievement has its title, date, category, organisation, role, result, description (the note) and the paths of its photos.
+- [ ] 62.3 It leaves out the goal, headshot, contact details, grades, chats and internal ids, because it is made to be handed to someone else.
+- [ ] 62.4 Made on the device. Works offline, uses no AI and sends nothing.
+
+### Phase 25 tests
+
+- [x] T25.1 Unit: the portfolio zip's contents, what it leaves out, and safe folder names.
+- [x] T25.2 Unit: format 7 round trip, restoring twice, format 6, and damaged data.
+- [x] T25.3 E2E: a backup from one browser restores in a brand new one, photo included.
+- [x] T25.4 E2E: the portfolio export downloads the right files and makes no network request.

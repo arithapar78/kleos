@@ -426,3 +426,12 @@ Requirements: REQUIREMENTS.md Phase 23. Setup steps: README.md, "Taking payments
 - **Files:** `server/stripe.ts` (talking to Stripe), `server/billing.ts` (the rules), `server/stripeWebhook.ts` (messages), `src/components/BuyPlan.tsx` and `PlanSection.tsx`.
 - **Known limits:** switching plans means cancelling first. An admin changing a paying student's plan by hand does not touch Stripe.
 - **3.3.0, the lock, the plan panels, the cart and the code panel (Features 57 to 60).** `PlansPanel.tsx` is the only screen that sells; what it lists is in `src/lib/plans.ts`, with the rule for when it opens by itself. On screen the plans are Free, Buddy ($20) and Pro ($50). In the code and in stored accounts Pro is `college`, and it is not the old `plan: 'pro'`. `AccessPanel.tsx` switches your own account with a code, checked in `server/buddy.ts`; the built-in one stops once Stripe is connected. AI credits now follow the plan (`src/lib/credits.ts`).
+
+## Phase 25: Take everything with you (2026-12-31)
+
+Requirements: REQUIREMENTS.md Phase 25.
+
+- **Backup format 7** (`src/lib/backup.ts`) adds the Scout conversation, the AI profile summary and a READ ME.txt. Formats 1 to 6 still restore. A new settings key or table must be added to both `buildBackup` and `restoreBackup`.
+- **Export for a portfolio** (`src/lib/portfolioExport.ts`) is the file for handing to someone else. Never add private fields to it.
+- Two older tests that pinned the backup format to exactly 6 now say "6 or newer".
+- **Noticed, not fixed:** "Delete everything" does not clear the Scout conversation.

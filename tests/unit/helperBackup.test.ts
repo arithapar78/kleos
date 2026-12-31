@@ -24,8 +24,8 @@ async function fillHelper() {
 }
 
 describe('T20.14 backup format 6', () => {
-  it('is format 6', () => {
-    expect(BACKUP_FORMAT).toBe(6)
+  it('is format 6 or newer (format 7 came with Phase 25)', () => {
+    expect(BACKUP_FORMAT).toBeGreaterThanOrEqual(6)
   })
 
   it('round-trips the profile, courses, tags and saved list', async () => {
@@ -84,7 +84,7 @@ describe('T20.14 backup format 6', () => {
     await fillHelper()
     const files = unzipSync(new Uint8Array(await (await buildBackup()).arrayBuffer()))
     const manifest = JSON.parse(new TextDecoder().decode(files['manifest.json']))
-    expect(manifest.format).toBe(6)
+    expect(manifest.format).toBe(BACKUP_FORMAT)
     expect(manifest.helperProfile.gradYear).toBe(2028)
     expect(manifest.helperCourses).toHaveLength(1)
   })

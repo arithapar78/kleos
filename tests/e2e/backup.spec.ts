@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs'
+import { unzipSync } from 'fflate'
 import { expect, test } from '@playwright/test'
 import { openFreshApp, photoFile } from './helpers/app'
 
@@ -55,4 +57,51 @@ test('a file that is not a backup is refused', async ({ page }) => {
   await page.getByRole('button', { name: 'Settings' }).click()
   await page.getByTestId('restore-input').setInputFiles({ name: 'notes.zip', mimeType: 'application/zip', buffer: Buffer.from('nope') })
   await expect(page.getByRole('alert')).toContainText("isn't a Kleos backup")
+})
+
+test('T25.3 a backup moves everything to a brand new browser', async ({ page, browser }) => {
+  await page.getByTestId('camera-input').setInputFiles(photoFile())
+  const sheet = page.getByRole('dialog', { name: 'New achievement' })
+  await sheet.getByLabel('Title').fill('Travels with me')
+  await sheet.getByRole('button', { name: 'Awards', exact: true }).click()
+  await sheet.getByRole('button', { name: 'Save' }).click()
+  await expect(sheet).toBeHidden()
+  await page.getByRole('button', { name: 'Settings' }).click()
+  const downloadPromise = page.waitForEvent('download')
+  await page.getByRole('button', { name: 'Back up everything' }).click()
+  const savedTo = await (await downloadPromise).path()
+
+  // A new context has no cookies and no saved data, like another person's phone.
+  const context = await browser.newContext()
+  const other = await context.newPage()
+  await openFreshApp(other)
+  await expect(other.getByTestId('achievement-card')).toHaveCount(0)
+  await other.getByRole('button', { name: 'Settings' }).click()
+  await other.getByTestId('restore-input').setInputFiles(savedTo)
+  await expect(other.getByRole('status')).toContainText('Restored 1 achievement and 1 photo')
+  await other.reload()
+  await expect(other.getByTestId('achievement-card')).toContainText('Travels with me')
+  await expect(other.getByTestId('achievement-card').locator('img')).toBeVisible()
+  await context.close()
+})
+
+test('T25.4 export for a portfolio saves a zip and sends nothing', async ({ page }) => {
+  await page.getByTestId('camera-input').setInputFiles(photoFile())
+  const sheet = page.getByRole('dialog', { name: 'New achievement' })
+  await sheet.getByLabel('Title').fill('Science fair')
+  await sheet.getByRole('button', { name: 'Awards', exact: true }).click()
+  await sheet.getByRole('button', { name: 'Save' }).click()
+  await expect(sheet).toBeHidden()
+  await page.getByRole('button', { name: 'Settings' }).click()
+
+  const sent: string[] = []
+  page.on('request', (r) => { if (!r.url().startsWith('blob:')) sent.push(r.url()) })
+  const downloadPromise = page.waitForEvent('download')
+  await page.getByRole('button', { name: 'Export for a portfolio' }).click()
+  const download = await downloadPromise
+  expect(download.suggestedFilename()).toMatch(/^kleos-portfolio-\d{4}-\d{2}-\d{2}\.zip$/)
+  await expect(page.getByRole('status')).toContainText('Portfolio files saved')
+  const files = unzipSync(new Uint8Array(readFileSync(await download.path())))
+  expect(Object.keys(files).sort()).toEqual(['achievements.json', 'achievements.txt', 'photos/01-science-fair/1.jpg'])
+  expect(sent).toEqual([])
 })
