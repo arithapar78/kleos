@@ -1440,6 +1440,12 @@ Asked for by Vishal on 2026-12-31. (Phase 24 is the résumé work, built separat
 - [ ] 64.3 It leaves out the goal, headshot, contact details, grades, chats and internal ids, because it is made to be handed to someone else.
 - [ ] 64.4 Made on the device. Works offline, uses no AI and sends nothing.
 
+### Feature 65: Exports on the Achievements page (asked for by Vishal on 2026-12-31)
+
+- [ ] 65.1 A small button beside the search box opens "Export or back up". It adds no height to the page, and is not there when nothing is saved yet.
+- [ ] 65.2 It offers "Export for a portfolio" and "Back up everything", each with one line on who it is for. The same two stay in Settings, next to Restore.
+- [ ] 65.3 Both export everything, whatever the search or category filter is set to.
+
 ### Phase 25 tests
 
 - [x] T25.1 Unit: the portfolio zip's contents, what it leaves out, and safe folder names.
@@ -1447,3 +1453,4 @@ Asked for by Vishal on 2026-12-31. (Phase 24 is the résumé work, built separat
 - [x] T25.3 E2E: a backup from one browser restores in a brand new one, photo included.
 - [x] T25.4 E2E: the portfolio export downloads the right files and makes no network request.
 - [x] T25.5 Unit and T25.6 E2E: Delete everything erases the Scout conversation.
+- [x] T25.7 E2E: both exports from the Achievements page, with a search typed in; no button when nothing is saved.

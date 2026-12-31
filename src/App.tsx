@@ -9,6 +9,7 @@ import HelloCard from './components/HelloCard'
 import PhotoViewer from './components/PhotoViewer'
 import MeView from './components/MeView'
 import BuddiesView from './components/BuddiesView'
+import ExportSheet from './components/ExportSheet'
 import HelperView from './components/HelperView'
 import ScoutTab from './components/ScoutTab'
 import PlansPanel from './components/PlansPanel'
@@ -41,6 +42,7 @@ export default function App() {
   const [viewer, setViewer] = useState<{ row: AchievementWithPhotos; index: number }>()
   const [loadError, setLoadError] = useState<string>()
   const [settingsOpen, setSettingsOpen] = useState(false)
+  const [exportOpen, setExportOpen] = useState(false)
   const [view, setView] = useState<NudgeView>('timeline')
   // When a new achievement was last saved, for the one-line nudge to the résumé.
   const [nudgeAt, setNudgeAt] = useState<number>()
@@ -226,6 +228,7 @@ export default function App() {
 
   const closeSheet = useCallback(() => setSheet(undefined), [])
   const closeSettings = useCallback(() => setSettingsOpen(false), [])
+  const closeExport = useCallback(() => setExportOpen(false), [])
   const closePlans = useCallback(() => setPlans(undefined), [])
   const closeViewer = useCallback(() => setViewer(undefined), [])
   const cancelDelete = useCallback(() => setToDelete(undefined), [])
@@ -296,6 +299,7 @@ export default function App() {
           categoriesInUse={usedCategories}
           onSearch={setSearch}
           onCategory={setCategory}
+          onExport={total > 0 ? () => setExportOpen(true) : undefined}
         />
       )}
 
@@ -407,6 +411,8 @@ export default function App() {
           onOpenHello={() => void openHelloFromSettings()}
         />
       )}
+
+      {exportOpen && <ExportSheet achievementCount={total} onClose={closeExport} />}
 
       {plans && <PlansPanel firstPick={plans.pick} onClose={closePlans} />}
 
