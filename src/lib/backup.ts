@@ -2,14 +2,17 @@
 //
 //   manifest.json          every achievement, plus a list of photos
 //   photos/<photo id>.jpg  the photo files
+//   READ ME.txt            what the file is and how to restore it
 //
 // Restoring merges by id, so importing the same backup twice changes nothing.
 
 import { unzipSync, zipSync } from 'fflate'
 import { db } from './db'
 import { ensureCategories, getCustomCategories } from './categories'
-import { FALLBACK_CATEGORY, MAX_CATEGORY_LENGTH, type Achievement, type Photo, type Ranking, type RecommendationSet } from './types'
+import { FALLBACK_CATEGORY, MAX_CATEGORY_LENGTH, type Achievement, type Photo, type Ranking, type RecommendationSet, type ScoutMessage } from './types'
 import { getHeadshot } from './headshot'
+import { getSavedSummary, isSavedSummary, saveSummary } from './profile'
+import { listScoutMessages } from './scout'
 import { cleanResumeDetails } from './validation'
 import { cleanSavedPolish } from './resumePolish'
 import { cleanActivityTags, cleanCourses, validateHelperProfile } from './validation'
@@ -25,7 +28,23 @@ export const BACKUP_APP = 'trophy-case'
 // line-by-line choices on the review screen and should not lose them.
 // Format 6 (Phase 20) adds the High School Helper: intake answers, courses,
 // activity tags and the saved college list.
-export const BACKUP_FORMAT = 6
+// Format 7 (Phase 25) adds the Scout conversation and the AI profile summary,
+// so moving to another account or browser leaves nothing behind.
+export const BACKUP_FORMAT = 7
+
+const READ_ME = `This is a Kleos backup. It holds everything saved in Kleos on one device.
+
+To put it back, or to move to another account or device:
+1. Open Kleos there. Sign in first if you want the AI features.
+2. Tap Settings, then "Restore from backup".
+3. Choose this zip file. Do not unzip it first.
+
+Restoring twice is safe: nothing is duplicated.
+
+Keep this file private. It can include grades, test scores, contact details
+and Scout chats. To give someone only your achievements and photos, use
+Settings, then "Export for a portfolio" instead.
+`
 
 interface PhotoEntry {
   id: string
@@ -58,6 +77,9 @@ interface Manifest {
   helperCourses?: unknown
   helperActivityTags?: unknown
   helperSavedColleges?: unknown
+  // Added in format 7.
+  scoutMessages?: unknown
+  profileSummary?: unknown
 }
 
 export interface BackupSummary {
@@ -114,6 +136,9 @@ export async function buildBackup(): Promise<Blob> {
   manifest.helperCourses = await db.courses.toArray()
   manifest.helperActivityTags = await db.activityTags.toArray()
   manifest.helperSavedColleges = await db.savedColleges.toArray()
+  manifest.scoutMessages = await listScoutMessages()
+  manifest.profileSummary = await getSavedSummary()
+  files['READ ME.txt'] = new TextEncoder().encode(READ_ME)
   files['manifest.json'] = new TextEncoder().encode(JSON.stringify(manifest, null, 2))
 
   // Photos are already compressed JPEGs, so store them as-is (level 0).
@@ -197,8 +222,9 @@ export async function restoreBackup(file: Blob): Promise<BackupSummary> {
   const helperCourses = cleanCourses(manifest.helperCourses)
   const helperTags = cleanActivityTags(manifest.helperActivityTags, new Set([...knownIds, ...(await db.achievements.toCollection().primaryKeys())]))
   const helperSaved = cleanSavedColleges(manifest.helperSavedColleges)
+  const scoutMessages = cleanScoutMessages(manifest.scoutMessages)
 
-  await db.transaction('rw', [db.achievements, db.photos, db.rankings, db.settings, db.courses, db.activityTags, db.savedColleges], async () => {
+  await db.transaction('rw', [db.achievements, db.photos, db.rankings, db.settings, db.courses, db.activityTags, db.savedColleges, db.scoutMessages], async () => {
     // Add the backup's own categories (and any an achievement uses) to this
     // device. If one cannot be added, because it breaks the rules or the
     // limit is reached, its achievements land in Other rather than being lost.
@@ -224,6 +250,11 @@ export async function restoreBackup(file: Blob): Promise<BackupSummary> {
     await db.courses.bulkPut(helperCourses)
     await db.activityTags.bulkPut(helperTags)
     await db.savedColleges.bulkPut(helperSaved)
+    if (isSavedSummary(manifest.profileSummary)) await saveSummary(manifest.profileSummary)
+    // Only messages that are not here yet, so an offer Scout made on this
+    // device and is still waiting for an answer is not overwritten.
+    const alreadyHere = new Set(await db.scoutMessages.toCollection().primaryKeys())
+    await db.scoutMessages.bulkPut(scoutMessages.filter((m) => !alreadyHere.has(m.id)))
     if (manifest.resumeDetails) {
       await db.settings.put({ key: 'resumeDetails', value: cleanResumeDetails(manifest.resumeDetails) })
     }
@@ -250,4 +281,24 @@ function cleanSavedColleges(raw: unknown): SavedCollege[] {
   return raw
     .filter((x): x is SavedCollege => typeof x === 'object' && x !== null && typeof (x as SavedCollege).id === 'string' && (x as SavedCollege).id.length > 0 && typeof (x as SavedCollege).addedAt === 'number')
     .map((x) => ({ id: x.id, addedAt: x.addedAt }))
+}
+
+// Restored messages are for reading. Offers Scout made to save or change
+// something are left out: they may be out of date by the time of a restore.
+function cleanScoutMessages(raw: unknown): ScoutMessage[] {
+  if (!Array.isArray(raw)) return []
+  return raw
+    .filter((x): x is ScoutMessage => {
+      if (typeof x !== 'object' || x === null) return false
+      const m = x as Partial<ScoutMessage>
+      return typeof m.id === 'string' && m.id.length > 0 && (m.role === 'user' || m.role === 'scout') && typeof m.text === 'string' && typeof m.at === 'number'
+    })
+    .map((m) => ({
+      id: m.id,
+      role: m.role,
+      text: m.text,
+      at: m.at,
+      ...(typeof m.attachmentName === 'string' ? { attachmentName: m.attachmentName } : {}),
+      ...(m.failed === true ? { failed: true } : {}),
+    }))
 }

@@ -30,6 +30,10 @@ Phone photos carry EXIF data: GPS coordinates and a timestamp, which can reveal 
 
 The backup file is a zip of the user's records and photos. It is theirs to keep wherever they want. The app never uploads it anywhere; the user shares it using the phone's own share sheet.
 
+Since backup format 7 it also holds the Scout conversation and the AI profile summary, so a move to another account or browser is complete. It can therefore include grades, contact details and chats, and is meant to be kept private. The first name used for the greeting is still left out.
+
+**Export for a portfolio** is the file made for handing to someone else. It holds only the achievements (title, date, category, organisation, role, result, note) and their photos. The goal, headshot, contact details, grades, chats and internal ids are left out. It is also made on the device and never uploaded by the app.
+
 ## The API key
 
 - Lives only in the serverless function's environment settings, and in a git-ignored `.env.local` for local development

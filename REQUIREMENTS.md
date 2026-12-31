@@ -1418,3 +1418,30 @@ No choice of templates, no new library, no new server route, no change to which 
 - [x] T24.4 Unit: empty Education and Skills & Languages are left out.
 - [x] T24.5 Unit: bullets, decimals and short forms.
 - [x] T24.6 E2E: enter both GPAs, see the message for a bad pair, reload, export.
+
+---
+
+## Phase 25: Take everything with you
+
+Asked for by Vishal on 2026-12-31. (Phase 24 is the résumé work, built separately.)
+
+### Feature 63: A backup that moves to any account
+
+- [ ] 63.1 "Back up everything" also carries the Scout conversation and the AI profile summary (**backup format 7**). Formats 1 to 6 still restore, and a backup without them leaves the ones on the phone alone.
+- [ ] 63.2 The backup restores in any account, signed in or not, on any device or browser. Settings says so, and says that clearing cookies and site data erases what is saved.
+- [ ] 63.3 The zip has a READ ME.txt that says what it is, how to restore it, and to keep it private.
+- [ ] 63.4 Not carried: the first name used for the greeting (23.2), the account, the plan, STEAM Buddies chats, and offers Scout made that were never answered.
+
+### Feature 64: Export for a portfolio
+
+- [ ] 64.1 Settings has "Export for a portfolio": one zip with `achievements.txt`, `achievements.json` and a folder of photos per achievement, newest first.
+- [ ] 64.2 Each achievement has its title, date, category, organisation, role, result, description (the note) and the paths of its photos.
+- [ ] 64.3 It leaves out the goal, headshot, contact details, grades, chats and internal ids, because it is made to be handed to someone else.
+- [ ] 64.4 Made on the device. Works offline, uses no AI and sends nothing.
+
+### Phase 25 tests
+
+- [x] T25.1 Unit: the portfolio zip's contents, what it leaves out, and safe folder names.
+- [x] T25.2 Unit: format 7 round trip, restoring twice, format 6, and damaged data.
+- [x] T25.3 E2E: a backup from one browser restores in a brand new one, photo included.
+- [x] T25.4 E2E: the portfolio export downloads the right files and makes no network request.

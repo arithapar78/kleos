@@ -2,11 +2,12 @@ import { useEffect, useRef, useState } from 'react'
 import AccountSection from './AccountSection'
 import CloseButton from './CloseButton'
 import { getAlwaysReadPhotos, setAlwaysReadPhotos } from '../lib/aiSettings'
-import { listAchievements } from '../lib/achievements'
+import { listAchievements, listAchievementsWithPhotos } from '../lib/achievements'
 import { BadBackupError, backupFileName, buildBackup, deleteEverything, restoreBackup } from '../lib/backup'
 import { buildTextExport, exportFileName } from '../lib/exportText'
 import { getGoal, setGoal as storeGoal } from '../lib/goal'
 import { buildPdf } from '../lib/pdf'
+import { buildPortfolioExport, portfolioFileName } from '../lib/portfolioExport'
 import { MAX_GOAL_LENGTH } from '../lib/types'
 import { shareOrDownload } from '../lib/share'
 import { formatBytes, getStorageUsage, type StorageUsage } from '../lib/storage'
@@ -103,6 +104,13 @@ export default function SettingsSheet({ achievementCount, goal: savedGoal, custo
       return how === 'downloaded' ? 'PDF saved to your downloads.' : 'PDF ready to share.'
     })
 
+  const exportPortfolio = () =>
+    run('Exporting', async () => {
+      const blob = await buildPortfolioExport(await listAchievementsWithPhotos())
+      const how = await shareOrDownload(blob, portfolioFileName())
+      return how === 'downloaded' ? 'Portfolio files saved to your downloads.' : 'Portfolio files ready to share.'
+    })
+
   const wipe = () =>
     run('Deleting', async () => {
       await deleteEverything()
@@ -155,7 +163,7 @@ export default function SettingsSheet({ achievementCount, goal: savedGoal, custo
             {usage?.quotaBytes ? ` of about ${formatBytes(usage.quotaBytes)} available` : ''}.
           </p>
           <p className="mt-1 text-sm opacity-70">
-            Everything stays on this phone. A backup is the only copy anywhere else, so make one now and then.
+            Everything stays on this phone. Clearing your browser's cookies and site data erases it, and signing in does not bring it back. A backup does, so make one now and then.
           </p>
           {listChildren().length > 0 && (
             <p className="mt-1 text-sm font-medium text-accent-ink" data-testid="open-case-note">
@@ -210,11 +218,15 @@ export default function SettingsSheet({ achievementCount, goal: savedGoal, custo
         <section className="mt-5 flex flex-col gap-3">
           <button type="button" className={button} onClick={() => void backUp()} disabled={busy || achievementCount === 0}>
             <span className="font-medium">Back up everything</span>
-            <span className="block text-sm opacity-70">One zip file with your achievements and photos</span>
+            <span className="block text-sm opacity-70">One zip file with everything in Kleos, photos included. Keep it safe: it can restore this case in any account or on any device</span>
           </button>
           <button type="button" className={button} onClick={() => restoreRef.current?.click()} disabled={busy}>
             <span className="font-medium">Restore from backup</span>
-            <span className="block text-sm opacity-70">Choose a Kleos backup zip</span>
+            <span className="block text-sm opacity-70">Choose a Kleos backup zip, from this account or another one</span>
+          </button>
+          <button type="button" className={button} onClick={() => void exportPortfolio()} disabled={busy || achievementCount === 0}>
+            <span className="font-medium">Export for a portfolio</span>
+            <span className="block text-sm opacity-70">Your achievements, descriptions and photos as plain files, for building a website or e-portfolio. No grades or contact details are added</span>
           </button>
           <button type="button" className={button} onClick={() => void exportPdf()} disabled={busy || achievementCount === 0}>
             <span className="font-medium">Export as PDF</span>
