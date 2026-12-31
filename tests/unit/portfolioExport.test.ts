@@ -9,6 +9,7 @@ import { buildPortfolioExport, photoFolderName, portfolioFileName, type Portfoli
 import { getSavedSummary, saveSummary } from '../../src/lib/profile'
 import { addScoutMessage, clearScoutMessages, listScoutMessages } from '../../src/lib/scout'
 import { db } from '../../src/lib/db'
+import { EMPTY_RESUME_DETAILS } from '../../src/lib/validation'
 
 const photo = (label: string) => ({ blob: new Blob([label], { type: 'image/jpeg' }), width: 10, height: 8 })
 
@@ -88,6 +89,24 @@ describe('T25.2 backup format 7', () => {
     await clearScoutMessages()
     await restoreBackup(zip)
     expect((await listScoutMessages())[0].proposed).toBeUndefined()
+  })
+
+  it('brings back GPA, test scores, coursework, skills and languages (Phase 24)', async () => {
+    const details = {
+      ...EMPTY_RESUME_DETAILS,
+      gpaWeighted: '4.30',
+      gpaUnweighted: '3.8',
+      testScores: 'SAT 1500',
+      coursework: 'AP Physics, AP Calculus',
+      skills: 'Python, CAD',
+      languages: 'Spanish, Hindi',
+    }
+    await db.settings.put({ key: 'resumeDetails', value: details })
+    const zip = await buildBackup()
+    await deleteEverything()
+    expect(await db.settings.get('resumeDetails')).toBeUndefined()
+    await restoreBackup(zip)
+    expect((await db.settings.get('resumeDetails'))?.value).toEqual(details)
   })
 
   it('a format 6 backup leaves both alone, and damaged ones are dropped', async () => {

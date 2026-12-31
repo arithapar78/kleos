@@ -427,6 +427,16 @@ Requirements: REQUIREMENTS.md Phase 23. Setup steps: README.md, "Taking payments
 - **Known limits:** switching plans means cancelling first. An admin changing a paying student's plan by hand does not touch Stripe.
 - **3.3.0, the lock, the plan panels, the cart and the code panel (Features 57 to 60).** `PlansPanel.tsx` is the only screen that sells; what it lists is in `src/lib/plans.ts`, with the rule for when it opens by itself. On screen the plans are Free, Buddy ($20) and Pro ($50). In the code and in stored accounts Pro is `college`, and it is not the old `plan: 'pro'`. `AccessPanel.tsx` switches your own account with a code, checked in `server/buddy.ts`; the built-in one stops once Stripe is connected. AI credits now follow the plan (`src/lib/credits.ts`).
 
+## Phase 24: a résumé that looks like a real one (2026-12-31)
+
+Requirements: REQUIREMENTS.md Phase 24. Older notes above that mention Helvetica, amber headings or a résumé summary are out of date.
+
+- **Look:** all sizes and gaps are the constants at the top of `src/lib/resumeLayout.ts`. The font is the PDF's built-in Times (regular, bold, italic); the width tables are in `pdfText.ts`.
+- **No summary anywhere.** Polish makes one call per 10 achievements and no summary call. A summary saved by an older version is ignored.
+- **Fixed on the way:** the old sentence splitter lost everything before a decimal or "U.S." ("Kept a 3.8 GPA." became "8 GPA."). `splitSentences` in `pdfText.ts` is the one to use.
+- **Known limit:** the Helper asks for GPA too, and the two are not linked yet.
+- **Left:** phone check.
+
 ## Phase 25: Take everything with you (2026-12-31)
 
 Requirements: REQUIREMENTS.md Phase 25.

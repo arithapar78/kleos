@@ -7,7 +7,6 @@
 
 export const MAX_TITLE_LENGTH = 70
 export const MAX_NOTE_LENGTH = 140
-export const MAX_SUMMARY_LENGTH = 320
 export const MAX_MERGE_GROUP = 4
 
 export type CheckResult = { ok: true } | { ok: false; reason: string }
@@ -48,7 +47,6 @@ function knownWord(word: string, sourceWords: Set<string>): boolean {
 
 const FIRST_PERSON = /\b(I|I'm|I’m|I've|I’ve|I'd|I’d|I'll|I’ll|me|my|mine|myself|we|our|ours|us)\b/
 const SECOND_PERSON = /\b(you|your|yours|yourself)\b/i
-const WEAKNESS = /\b(weak|weakness|weaknesses|struggle[sd]?|struggling|lacks?|lacking|needs? to|should|could improve|room for improvement|however|but)\b/i
 
 // A note starts with an action verb ("Led", "Organized"). Past tense ends in
 // "ed", a few common ones are irregular. A capitalised first word that is
@@ -65,7 +63,7 @@ function looksLikeVerb(word: string): boolean {
 
 // Finds anything in `text` that is not in `source`. `skipFirstWord` is for
 // a sentence that starts with an action verb ("Led", "Organized").
-export function inventedFact(text: string, source: string, firstWord: 'check' | 'verb' | 'any', studentName: string[] = []): string | undefined {
+export function inventedFact(text: string, source: string, firstWord: 'check' | 'verb', studentName: string[] = []): string | undefined {
   const sourceNumbers = new Set(numbersOf(source))
   for (const n of numbersOf(text)) if (!sourceNumbers.has(n)) return `the number ${n}`
 
@@ -79,7 +77,6 @@ export function inventedFact(text: string, source: string, firstWord: 'check' | 
       // even where a sentence starts, unless the entry's own words had it.
       const lower = word.toLowerCase()
       if (!sourceWords.has(lower) && studentName.some((n) => editDistance(n, lower) <= 1)) return `the name "${word}"`
-      if (i === 0 && firstWord === 'any') continue
       if (i === 0 && firstWord === 'verb' && looksLikeVerb(word)) continue
       if (!/^\p{Lu}/u.test(word)) continue
       if (!knownWord(word, sourceWords)) return `the name "${word}"`
@@ -121,30 +118,6 @@ export function checkPolishedNote(note: string, source: string, studentName: str
   if (!common.ok) return common
   const invented = inventedFact(note, source, 'verb', studentName)
   return invented ? fail(`added ${invented}`) : { ok: true }
-}
-
-// The résumé's own summary: 2 to 3 lines, no "I" or "you", no weaknesses.
-export function checkPolishedSummary(summary: string, source: string, studentName: string[] = []): CheckResult {
-  if (!summary.trim()) return { ok: true }
-  const common = commonProblems(summary, MAX_SUMMARY_LENGTH)
-  if (!common.ok) return common
-  if (WEAKNESS.test(summary)) return fail('talks about weaknesses')
-  const invented = inventedFact(summary, source, 'any', studentName)
-  return invented ? fail(`added ${invented}`) : { ok: true }
-}
-
-// Keeps the first whole sentences that fit in `max` characters. Nothing is
-// cut mid-sentence and nothing is added, so a summary that ran long still
-// says only true things. Returns '' when not even one sentence fits.
-export function trimToWholeSentences(text: string, max: number): string {
-  if (text.length <= max) return text
-  let kept = ''
-  for (const sentence of text.split(/(?<=[.!?])\s+/)) {
-    const next = kept ? `${kept} ${sentence}` : sentence
-    if (next.length > max) break
-    kept = next
-  }
-  return kept
 }
 
 // The lowercase words of a name, for the checks above. Very short ones are skipped.

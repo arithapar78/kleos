@@ -229,7 +229,6 @@ export interface PolishedAnswer {
 }
 
 export interface ResumePolish {
-  summary: string // 2 to 3 lines for the top of the résumé, or empty
   entries: PolishedAnswer[]
 }
 

@@ -201,6 +201,12 @@ export interface ResumeDetails {
   location: string // city and state
   school: string
   gradYear: string
+  gpaWeighted: string // kept as typed, so "4.0" stays "4.0"
+  gpaUnweighted: string
+  testScores: string
+  coursework: string
+  skills: string
+  languages: string
   headline: string
 }
 
@@ -211,6 +217,12 @@ export const EMPTY_RESUME_DETAILS: ResumeDetails = {
   location: '',
   school: '',
   gradYear: '',
+  gpaWeighted: '',
+  gpaUnweighted: '',
+  testScores: '',
+  coursework: '',
+  skills: '',
+  languages: '',
   headline: '',
 }
 
@@ -220,8 +232,17 @@ export const RESUME_LIMITS = {
   phone: 25,
   location: 60,
   school: 80,
+  testScores: 150,
+  coursework: 300,
+  skills: 200,
+  languages: 150,
   headline: 100,
 } as const
+
+// Room for a 4.0, 5.0 or 100-point scale. Weighted runs higher.
+export const MAX_RESUME_GPA = { gpaWeighted: 120, gpaUnweighted: 100 } as const
+// At or under this, a GPA is on a 4 or 5 point scale.
+const POINT_SCALE_MAX = 6
 
 export const MIN_GRAD_YEAR = 1980
 export const MAX_GRAD_YEAR = 2100
@@ -245,6 +266,12 @@ export function validateResumeDetails(input: Partial<Record<keyof ResumeDetails,
     location: tidy(input.location),
     school: tidy(input.school),
     gradYear: tidy(input.gradYear),
+    gpaWeighted: tidy(input.gpaWeighted),
+    gpaUnweighted: tidy(input.gpaUnweighted),
+    testScores: tidy(input.testScores),
+    coursework: tidy(input.coursework),
+    skills: tidy(input.skills),
+    languages: tidy(input.languages),
     headline: tidy(input.headline),
   }
   const errors: ResumeDetailErrors = {}
@@ -265,6 +292,18 @@ export function validateResumeDetails(input: Partial<Record<keyof ResumeDetails,
     if (!/^\d{4}$/.test(value.gradYear) || year < MIN_GRAD_YEAR || year > MAX_GRAD_YEAR) {
       errors.gradYear = `Use a four-digit year, like 2028.`
     }
+  }
+  for (const field of ['gpaWeighted', 'gpaUnweighted'] as const) {
+    const gpa = Number(value[field])
+    if (value[field] && (!/^\d{1,3}(\.\d{1,3})?$/.test(value[field]) || gpa <= 0 || gpa > MAX_RESUME_GPA[field])) {
+      errors[field] = `Use just the number, like ${field === 'gpaWeighted' ? '4.3' : '3.8'}.`
+    }
+  }
+  // Only compared on a 4 or 5 point scale: a school may give one of them out of 100.
+  if (value.gpaWeighted && value.gpaUnweighted && !errors.gpaWeighted && !errors.gpaUnweighted) {
+    const weighted = Number(value.gpaWeighted)
+    const unweighted = Number(value.gpaUnweighted)
+    if (unweighted <= POINT_SCALE_MAX && weighted < unweighted) errors.gpaWeighted = "Your weighted GPA can't be lower than your unweighted one."
   }
   return Object.keys(errors).length > 0 ? { ok: false, errors } : { ok: true, value }
 }

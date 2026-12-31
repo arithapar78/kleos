@@ -18,7 +18,6 @@ export interface PolishedEntry {
 
 export interface SavedPolish {
   writtenAt: number
-  summary: string // the résumé's own summary; may be empty
   entries: PolishedEntry[]
 }
 
@@ -86,8 +85,6 @@ export interface DraftEntry {
 }
 
 export interface PolishDraft {
-  summary: string
-  useSummary: boolean
   entries: DraftEntry[]
   mock: boolean
 }
@@ -110,7 +107,7 @@ export function buildDraft(answer: ResumePolish, achievements: Achievement[], mo
       },
     })
   }
-  return { summary: answer.summary, useSummary: answer.summary !== '', entries, mock }
+  return { entries, mock }
 }
 
 // What is kept when the user confirms. A line they undid is simply not stored,
@@ -118,7 +115,6 @@ export function buildDraft(answer: ResumePolish, achievements: Achievement[], mo
 export function savedFromDraft(draft: PolishDraft, now: number): SavedPolish {
   return {
     writtenAt: now,
-    summary: draft.useSummary ? draft.summary : '',
     entries: draft.entries.filter((d) => d.use).map((d) => d.entry),
   }
 }
@@ -144,5 +140,5 @@ export function cleanSavedPolish(raw: unknown): SavedPolish | undefined {
       section: typeof x.section === 'string' ? x.section.slice(0, 60) : '',
     })
   }
-  return { writtenAt: r.writtenAt, summary: typeof r.summary === 'string' ? r.summary.slice(0, 600) : '', entries }
+  return { writtenAt: r.writtenAt, entries }
 }

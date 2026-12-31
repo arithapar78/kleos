@@ -30,7 +30,7 @@ export default function ResumePolishReview({ draft, achievements, onChange, onCo
   // Achievements the AI gave nothing safe for: the résumé uses these as written.
   const polishedIds = new Set(draft.entries.flatMap((d) => d.entry.sourceIds))
   const notPolished = achievements.filter((a) => !polishedIds.has(a.id))
-  const keeping = draft.entries.filter((d) => d.use).length + (draft.useSummary ? 1 : 0)
+  const keeping = draft.entries.filter((d) => d.use).length
   const small = 'min-h-11 rounded-2xl px-4 text-sm font-semibold ring-1 ring-line active:bg-ink/5'
 
   function setUse(index: number, use: boolean) {
@@ -52,18 +52,6 @@ export default function ResumePolishReview({ draft, achievements, onChange, onCo
           <p className="mb-3 rounded-2xl bg-accent/15 p-3 text-sm" role="status">
             <strong>MOCK polish.</strong> The AI function has no key yet, so these are samples.
           </p>
-        )}
-
-        {draft.summary && (
-          <div className="mb-3 rounded-2xl bg-surface p-4 shadow-card ring-1 ring-line" data-testid="polish-summary">
-            <p className="label-mono text-ink/50">Résumé summary (new)</p>
-            <p className={`mt-1 text-sm ${draft.useSummary ? '' : 'text-ink/40 line-through'}`} data-testid="polish-summary-after">
-              {draft.summary}
-            </p>
-            <button type="button" data-testid="polish-summary-toggle" onClick={() => onChange({ ...draft, useSummary: !draft.useSummary })} className={`${small} mt-2`}>
-              {draft.useSummary ? 'Leave it out' : 'Use it'}
-            </button>
-          </div>
         )}
 
         <ul className="flex flex-col gap-3">
@@ -112,7 +100,7 @@ export default function ResumePolishReview({ draft, achievements, onChange, onCo
             </ul>
           </div>
         )}
-        {draft.entries.length === 0 && !draft.summary && <p className="text-sm text-ink/60">The AI had no safe changes to suggest. Your original wording stays.</p>}
+        {draft.entries.length === 0 && <p className="text-sm text-ink/60">The AI had no safe changes to suggest. Your original wording stays.</p>}
       </div>
 
       <div className="mx-auto flex w-full max-w-lg flex-col gap-2 border-t border-ink/10 bg-page px-4 pb-6 pt-3">
@@ -120,7 +108,7 @@ export default function ResumePolishReview({ draft, achievements, onChange, onCo
           <button
             type="button"
             data-testid="polish-use-all"
-            onClick={() => onChange({ ...draft, useSummary: draft.summary !== '', entries: draft.entries.map((d) => ({ ...d, use: true })) })}
+            onClick={() => onChange({ ...draft, entries: draft.entries.map((d) => ({ ...d, use: true })) })}
             className={`${small} flex-1`}
           >
             Use all

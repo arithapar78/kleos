@@ -40,6 +40,7 @@ test('T19.11 Polish shows before and after, one line can be undone, Cancel expor
   await page.getByTestId('resume-polish').click()
   await expect(page.getByTestId('polish-review')).toBeVisible()
   await expect(page.getByTestId('polish-review')).toContainText('MOCK polish')
+  await expect(page.getByTestId('polish-review')).not.toContainText('Résumé summary')
   // The two Scratch entries became one, plus Debate: two rows.
   const rows = page.getByTestId('polish-entry')
   await expect(rows).toHaveCount(2)
@@ -64,7 +65,7 @@ test('T19.11 Polish shows before and after, one line can be undone, Cancel expor
   await debate.getByTestId('polish-undo').click()
   await expect(debate).toContainText('Using the original instead')
   await expect(scratch).toContainText('After')
-  await expect(page.getByTestId('polish-confirm')).toContainText('2 kept') // the first entry and the summary
+  await expect(page.getByTestId('polish-confirm')).toContainText('1 kept')
   const download = page.waitForEvent('download')
   await page.getByTestId('polish-confirm').click()
   expect(readFileSync(await (await download).path()).subarray(0, 4).toString()).toBe('%PDF')
